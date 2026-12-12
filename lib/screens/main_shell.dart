@@ -160,13 +160,20 @@ class _MainShellState extends State<MainShell> {
       body: IndexedStack(
         index: _index,
         children: [
-          DashboardScreen(onSwitchTab: (i) => setState(() => _index = i)),
-          MoviesScreen(onSwitchTab: (i) => setState(() => _index = i)),
+          DashboardScreen(
+            isActive: _index == 0,
+            onSwitchTab: (i) => setState(() => _index = i),
+          ),
+          MoviesScreen(
+            isActive: _index == 1,
+            onSwitchTab: (i) => setState(() => _index = i),
+          ),
           DiscoverScreen(
             key: ValueKey('discover-$_discoverKeyNonce'),
+            isActive: _index == 2,
             initialQuery: _discoverInitialQuery,
           ),
-          const WatchlistScreen(),
+          WatchlistScreen(isActive: _index == 3),
           const MoreScreen(),
         ],
       ),

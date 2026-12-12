@@ -13,8 +13,9 @@ import 'show_detail_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   final ValueChanged<int>? onSwitchTab;
+  final bool isActive;
 
-  const DashboardScreen({super.key, this.onSwitchTab});
+  const DashboardScreen({super.key, this.onSwitchTab, this.isActive = true});
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -42,17 +43,36 @@ class _DashboardScreenState extends State<DashboardScreen> {
   final BusyTracker<int> _markingTmdbIds = BusyTracker<int>();
   final BusyTracker<int> _watchlistTmdbIds = BusyTracker<int>();
 
-  bool _wasLoggedIn = false;
+  int? _loadedUserId;
+  String? _loadedBaseUrl;
   bool _initialized = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final loggedIn = AppStateScope.of(context).isLoggedIn;
-    if (!_initialized || loggedIn != _wasLoggedIn) {
+    _maybeScheduleLoad();
+  }
+
+  @override
+  void didUpdateWidget(covariant DashboardScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive) {
+      _maybeScheduleLoad();
+    }
+  }
+
+  void _maybeScheduleLoad() {
+    if (!widget.isActive) return;
+    final app = AppStateScope.of(context);
+    final userId = app.user?.id;
+    final baseUrl = app.apiBaseUrl;
+    if (!_initialized || userId != _loadedUserId || baseUrl != _loadedBaseUrl) {
       _initialized = true;
-      _wasLoggedIn = loggedIn;
-      _loadAll(forceRefresh: true);
+      _loadedUserId = userId;
+      _loadedBaseUrl = baseUrl;
+      Future.microtask(() {
+        if (mounted) _loadAll(forceRefresh: true);
+      });
     }
   }
 

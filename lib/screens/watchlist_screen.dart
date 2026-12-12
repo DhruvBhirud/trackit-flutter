@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/models.dart';
+import '../services/api_client.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/confirm_dialog.dart';
@@ -11,7 +12,9 @@ import 'movie_detail_screen.dart';
 import 'show_detail_screen.dart';
 
 class WatchlistScreen extends StatefulWidget {
-  const WatchlistScreen({super.key});
+  final bool isActive;
+
+  const WatchlistScreen({super.key, this.isActive = true});
 
   @override
   State<WatchlistScreen> createState() => _WatchlistScreenState();
@@ -22,27 +25,57 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
   String _typeFilter = 'all'; // all | movie | show
   int _page = 1;
   bool _loading = true;
+  String? _error;
   final BusyTracker<int> _busyItems = BusyTracker<int>();
-  bool _wasAuthed = false;
+  int? _loadedUserId;
+  String? _loadedBaseUrl;
+  bool _initialized = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _maybeScheduleLoad();
+  }
+
+  @override
+  void didUpdateWidget(covariant WatchlistScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive) {
+      _maybeScheduleLoad();
+    }
+  }
+
+  void _maybeScheduleLoad() {
+    if (!widget.isActive) return;
     final app = AppStateScope.of(context);
-    final isAuthed = app.user != null;
-    if (isAuthed && !_wasAuthed) {
-      _wasAuthed = true;
-      _load();
-    } else if (!isAuthed) {
-      _wasAuthed = false;
-      _loading = false;
+    final userId = app.user?.id;
+    final baseUrl = app.apiBaseUrl;
+    if (userId == null) {
+      _initialized = false;
+      _loadedUserId = null;
+      _loadedBaseUrl = baseUrl;
+      return;
+    }
+    if (!_initialized || userId != _loadedUserId || baseUrl != _loadedBaseUrl) {
+      _initialized = true;
+      _loadedUserId = userId;
+      _loadedBaseUrl = baseUrl;
+      Future.microtask(() {
+        if (mounted) _load();
+      });
     }
   }
 
   Future<void> _load() async {
     final app = AppStateScope.of(context);
-    if (app.user == null) return;
-    setState(() => _loading = true);
+    if (app.user == null) {
+      if (mounted) setState(() => _loading = false);
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final res = await app.api.getWatchlist(
         page: _page,
@@ -50,6 +83,8 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
         itemType: _typeFilter == 'all' ? null : _typeFilter,
       );
       if (mounted) setState(() => _data = res);
+    } catch (e) {
+      if (mounted) setState(() => _error = ApiException.readable(e));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -174,6 +209,19 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
             const Padding(
               padding: EdgeInsets.all(24),
               child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_error != null)
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  children: [
+                    Text(_error!, style: const TextStyle(color: AppColors.roseLight)),
+                    const SizedBox(height: 8),
+                    OutlinedButton(onPressed: _load, child: const Text('Retry')),
+                  ],
+                ),
+              ),
             )
           else if (_data.items.isEmpty)
             Container(

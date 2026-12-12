@@ -52,7 +52,9 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       final res = await app.api.login(cleanId, password);
       await app.setAuthSession(res.accessToken, res.user);
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted && Navigator.of(context).canPop()) {
+        Navigator.of(context).pop(true);
+      }
     } on ApiException catch (e) {
       setState(() => _error = e.message);
     } catch (e) {
@@ -240,7 +242,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
         displayName: cleanDisplay,
       );
       await app.setAuthSession(res.accessToken, res.user);
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted && Navigator.of(context).canPop()) {
+        Navigator.of(context).pop(true);
+      }
     } on ApiException catch (e) {
       setState(() => _error = e.message);
     } catch (e) {
@@ -330,6 +334,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   child: Text(_submitting ? 'Creating account...' : 'Create Account'),
+                ),
+                const SizedBox(height: 10),
+                Builder(
+                  builder: (ctx) {
+                    final app = AppStateScope.of(ctx);
+                    return TextButton.icon(
+                      onPressed: () => showServerUrlDialog(ctx, app),
+                      icon: const Icon(Icons.dns_outlined, size: 15, color: AppColors.textMuted),
+                      label: Text(
+                        'Server: ${app.apiBaseUrl}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                      ),
+                    );
+                  },
                 ),
               ],
             ),

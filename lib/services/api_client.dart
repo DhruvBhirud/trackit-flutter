@@ -87,13 +87,17 @@ class TrackItApiClient {
       if (norm != _baseUrl) {
         _baseUrl = norm;
         _cache.clear();
+        _inflightGets.clear();
       }
     }
     if (clearToken) {
       _token = null;
       _cache.clear();
+      _inflightGets.clear();
     } else if (token != null) {
       _token = token;
+      _cache.clear();
+      _inflightGets.clear();
     }
   }
 
@@ -127,6 +131,7 @@ class TrackItApiClient {
     Map<String, String?>? query,
     Object? body,
     Duration? cacheTtl,
+    Duration timeout = const Duration(seconds: 20),
   }) async {
     final uri = _uri(path, query);
     final urlKey = '$method:$uri';
@@ -151,25 +156,25 @@ class TrackItApiClient {
         final encoded = body != null ? jsonEncode(body) : null;
         switch (method) {
           case 'GET':
-            resp = await _http.get(uri, headers: headers).timeout(const Duration(seconds: 25));
+            resp = await _http.get(uri, headers: headers).timeout(timeout);
             break;
           case 'POST':
             resp = await _http
                 .post(uri, headers: headers, body: encoded)
-                .timeout(const Duration(seconds: 35));
+                .timeout(const Duration(seconds: 30));
             break;
           case 'PATCH':
             resp = await _http
                 .patch(uri, headers: headers, body: encoded)
-                .timeout(const Duration(seconds: 25));
+                .timeout(timeout);
             break;
           case 'PUT':
             resp = await _http
                 .put(uri, headers: headers, body: encoded)
-                .timeout(const Duration(seconds: 25));
+                .timeout(timeout);
             break;
           case 'DELETE':
-            resp = await _http.delete(uri, headers: headers).timeout(const Duration(seconds: 25));
+            resp = await _http.delete(uri, headers: headers).timeout(timeout);
             break;
           default:
             throw ArgumentError('Unsupported HTTP method: $method');
@@ -243,8 +248,8 @@ class TrackItApiClient {
     );
   }
 
-  Future<User> me() async {
-    final data = await _request('GET', '/auth/me') as Map<String, dynamic>;
+  Future<User> me({Duration timeout = const Duration(seconds: 20)}) async {
+    final data = await _request('GET', '/auth/me', timeout: timeout) as Map<String, dynamic>;
     return User.fromJson(data);
   }
 

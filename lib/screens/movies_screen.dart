@@ -12,8 +12,9 @@ import 'movie_detail_screen.dart';
 
 class MoviesScreen extends StatefulWidget {
   final ValueChanged<int>? onSwitchTab;
+  final bool isActive;
 
-  const MoviesScreen({super.key, this.onSwitchTab});
+  const MoviesScreen({super.key, this.onSwitchTab, this.isActive = true});
 
   @override
   State<MoviesScreen> createState() => _MoviesScreenState();
@@ -39,17 +40,36 @@ class _MoviesScreenState extends State<MoviesScreen> {
   final BusyTracker<int> _watchingTmdbIds = BusyTracker<int>();
   final BusyTracker<int> _watchlistTmdbIds = BusyTracker<int>();
 
-  bool _wasLoggedIn = false;
+  int? _loadedUserId;
+  String? _loadedBaseUrl;
   bool _initialized = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final loggedIn = AppStateScope.of(context).isLoggedIn;
-    if (!_initialized || loggedIn != _wasLoggedIn) {
+    _maybeScheduleLoad();
+  }
+
+  @override
+  void didUpdateWidget(covariant MoviesScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive) {
+      _maybeScheduleLoad();
+    }
+  }
+
+  void _maybeScheduleLoad() {
+    if (!widget.isActive) return;
+    final app = AppStateScope.of(context);
+    final userId = app.user?.id;
+    final baseUrl = app.apiBaseUrl;
+    if (!_initialized || userId != _loadedUserId || baseUrl != _loadedBaseUrl) {
       _initialized = true;
-      _wasLoggedIn = loggedIn;
-      _loadAll();
+      _loadedUserId = userId;
+      _loadedBaseUrl = baseUrl;
+      Future.microtask(() {
+        if (mounted) _loadAll();
+      });
     }
   }
 

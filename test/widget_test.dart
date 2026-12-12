@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trackit_flutter/config/app_config.dart';
+import 'package:trackit_flutter/main.dart';
 import 'package:trackit_flutter/models/models.dart';
 import 'package:trackit_flutter/screens/auth_screens.dart';
+import 'package:trackit_flutter/screens/main_shell.dart';
 import 'package:trackit_flutter/services/api_client.dart';
 import 'package:trackit_flutter/state/app_state.dart';
 import 'package:trackit_flutter/theme/app_theme.dart';
@@ -152,6 +155,65 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Sign In'));
       await tester.pump();
       expect(find.text('Password cannot start or end with spaces.'), findsOneWidget);
+    });
+
+    testWidgets('TrackItApp gates MainShell behind Sign In and redirects home after auth',
+        (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final appState = AppState();
+      await tester.runAsync(() => appState.init());
+
+      await tester.pumpWidget(
+        AppStateScope(
+          appState: appState,
+          child: MaterialApp(
+            theme: buildAppTheme(),
+            home: ListenableBuilder(
+              listenable: appState,
+              builder: (_, _) =>
+                  appState.isLoggedIn ? const MainShell() : const LoginScreen(),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byType(LoginScreen), findsOneWidget);
+      expect(find.byType(MainShell), findsNothing);
+
+      const user = User(
+        id: 1,
+        username: 'demo',
+        email: 'demo@example.com',
+        displayName: 'Demo User',
+        timezone: 'UTC',
+        dateFormat: 'mdy',
+        isPrivate: false,
+        hasCustomTmdbApiKey: false,
+        createdAt: '2026-01-01T00:00:00Z',
+      );
+      await tester.runAsync(() => appState.setAuthSession('test-jwt', user));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.byType(MainShell), findsOneWidget);
+      expect(find.byType(LoginScreen), findsNothing);
+      expect(find.text('My Shows'), findsOneWidget);
+
+      await tester.runAsync(() => appState.logout());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byType(LoginScreen), findsOneWidget);
+      expect(find.byType(MainShell), findsNothing);
+    });
+
+    testWidgets('TrackItApp boots to LoginScreen by default', (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(const TrackItApp());
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+
+      expect(find.byType(LoginScreen), findsOneWidget);
+      expect(find.byType(MainShell), findsNothing);
     });
   });
 }

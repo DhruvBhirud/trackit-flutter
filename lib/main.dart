@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'screens/auth_screens.dart';
 import 'screens/main_shell.dart';
 import 'state/app_state.dart';
 import 'theme/app_theme.dart';
@@ -18,12 +19,32 @@ class TrackItApp extends StatefulWidget {
 
 class _TrackItAppState extends State<TrackItApp> {
   final AppState _appState = AppState();
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   late final Future<void> _initFuture;
+  bool _wasLoggedIn = false;
 
   @override
   void initState() {
     super.initState();
+    _appState.addListener(_onAppStateChanged);
     _initFuture = _appState.init();
+  }
+
+  void _onAppStateChanged() {
+    final nowLoggedIn = _appState.isLoggedIn;
+    if (nowLoggedIn != _wasLoggedIn) {
+      _wasLoggedIn = nowLoggedIn;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _appState.removeListener(_onAppStateChanged);
+    _appState.dispose();
+    super.dispose();
   }
 
   @override
@@ -31,6 +52,7 @@ class _TrackItAppState extends State<TrackItApp> {
     return AppStateScope(
       appState: _appState,
       child: MaterialApp(
+        navigatorKey: _navigatorKey,
         title: 'TrackIT',
         debugShowCheckedModeBanner: false,
         theme: buildAppTheme(),
@@ -42,7 +64,19 @@ class _TrackItAppState extends State<TrackItApp> {
                 body: Center(child: CircularProgressIndicator()),
               );
             }
-            return const MainShell();
+            return ListenableBuilder(
+              listenable: _appState,
+              builder: (context, _) {
+                if (!_appState.isLoggedIn) {
+                  return LoginScreen(
+                    key: ValueKey('login-${_appState.apiBaseUrl}'),
+                  );
+                }
+                return MainShell(
+                  key: ValueKey('shell-${_appState.user!.id}-${_appState.apiBaseUrl}'),
+                );
+              },
+            );
           },
         ),
       ),

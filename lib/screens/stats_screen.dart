@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/models.dart';
+import '../services/api_client.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import 'auth_screens.dart';
@@ -16,6 +17,7 @@ class _StatsScreenState extends State<StatsScreen> {
   UserStats? _stats;
   bool _loading = true;
   bool _loadedOnce = false;
+  String? _error;
 
   @override
   void didChangeDependencies() {
@@ -23,7 +25,9 @@ class _StatsScreenState extends State<StatsScreen> {
     final app = AppStateScope.of(context);
     if (app.user != null && !_loadedOnce) {
       _loadedOnce = true;
-      _load();
+      Future.microtask(() {
+        if (mounted) _load();
+      });
     } else if (app.user == null) {
       _loading = false;
     }
@@ -32,10 +36,15 @@ class _StatsScreenState extends State<StatsScreen> {
   Future<void> _load() async {
     final app = AppStateScope.of(context);
     if (app.user == null) return;
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final res = await app.api.getStats();
       if (mounted) setState(() => _stats = res);
+    } catch (e) {
+      if (mounted) setState(() => _error = ApiException.readable(e));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -61,7 +70,21 @@ class _StatsScreenState extends State<StatsScreen> {
             )
           : _loading
               ? const Center(child: CircularProgressIndicator())
-              : RefreshIndicator(
+              : _error != null
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(_error!, style: const TextStyle(color: AppColors.roseLight)),
+                            const SizedBox(height: 10),
+                            OutlinedButton(onPressed: _load, child: const Text('Retry')),
+                          ],
+                        ),
+                      ),
+                    )
+                  : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(
                     padding: const EdgeInsets.all(16),

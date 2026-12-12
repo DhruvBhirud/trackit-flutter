@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -44,7 +46,7 @@ class AppState extends ChangeNotifier {
 
     if (savedToken != null && savedToken.isNotEmpty) {
       try {
-        _user = await api.me();
+        _user = await api.me(timeout: const Duration(seconds: 8));
         await refreshUnreadCounts(force: true);
       } catch (_) {
         _user = null;
@@ -64,7 +66,7 @@ class AppState extends ChangeNotifier {
     _user = user;
     _loading = false;
     notifyListeners();
-    await refreshUnreadCounts(force: true);
+    unawaited(refreshUnreadCounts(force: true));
   }
 
   void setUser(User? nextUser) {
@@ -83,7 +85,7 @@ class AppState extends ChangeNotifier {
     final token = prefs.getString(_kTokenKey);
     if (token != null && token.isNotEmpty) {
       try {
-        _user = await api.me();
+        _user = await api.me(timeout: const Duration(seconds: 8));
         await refreshUnreadCounts(force: true);
       } catch (_) {
         _user = null;

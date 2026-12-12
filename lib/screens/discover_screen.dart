@@ -13,8 +13,9 @@ import 'show_detail_screen.dart';
 
 class DiscoverScreen extends StatefulWidget {
   final String? initialQuery;
+  final bool isActive;
 
-  const DiscoverScreen({super.key, this.initialQuery});
+  const DiscoverScreen({super.key, this.initialQuery, this.isActive = true});
 
   @override
   State<DiscoverScreen> createState() => _DiscoverScreenState();
@@ -85,6 +86,8 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   final Set<String> _watchedKeys = <String>{};
 
   bool _loadedOnce = false;
+  int? _loadedUserId;
+  String? _loadedBaseUrl;
 
   String _itemKey(SearchResult r) => '${r.mediaType}-${r.tmdbId}';
 
@@ -100,15 +103,36 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_loadedOnce) {
+    _maybeScheduleLoad();
+  }
+
+  @override
+  void didUpdateWidget(covariant DiscoverScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive) {
+      _maybeScheduleLoad();
+    }
+  }
+
+  void _maybeScheduleLoad() {
+    if (!widget.isActive) return;
+    final app = AppStateScope.of(context);
+    final userId = app.user?.id;
+    final baseUrl = app.apiBaseUrl;
+    if (!_loadedOnce || userId != _loadedUserId || baseUrl != _loadedBaseUrl) {
       _loadedOnce = true;
-      _loadGenres();
-      _loadUpcoming();
-      if (_searchQuery.isNotEmpty) {
-        _runSearch();
-      } else {
-        _loadDiscover();
-      }
+      _loadedUserId = userId;
+      _loadedBaseUrl = baseUrl;
+      Future.microtask(() {
+        if (!mounted) return;
+        _loadGenres();
+        _loadUpcoming();
+        if (_searchQuery.isNotEmpty) {
+          _runSearch();
+        } else {
+          _loadDiscover();
+        }
+      });
     }
   }
 
