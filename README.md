@@ -39,11 +39,11 @@ Because Apple requires macOS + Xcode to compile iOS binaries, this repository sh
 ### Option 1: GitHub Actions (Included in `.github/workflows/build.yml`)
 1. Push this repo to GitHub (`https://github.com/DhruvBhirud/trackit-flutter`).
 2. *(Optional)* In **Settings → Secrets and variables → Actions → Variables**, add `API_BASE_URL` pointing to your deployed TrackIT backend.
-3. Every push to `main`/`master` (or manual run from the **Actions** tab) runs:
+3. Pushes/PRs to `main`/`master` run:
    - `Analyze & Test` (`flutter analyze` + `flutter test`)
    - `Build Android (APK & AAB)` → uploads `app-release.apk` & `app-release.aab`
-   - `Build iOS (macOS Cloud Runner)` on `macos-latest` → runs `flutter build ios --release --no-codesign` and packages **`TrackIT-unsigned.ipa`** as a downloadable workflow artifact.
-4. Sideload `TrackIT-unsigned.ipa` onto an iPhone using AltStore / Sideloadly, or use **Codemagic** below for signed TestFlight / App Store releases.
+4. To conserve macOS runner minutes (which count at 10× on private repos), `Build iOS (macOS Cloud Runner)` runs only when triggered manually via **Actions → Run workflow** (or automatically on `v*` version tags), producing **`TrackIT-unsigned.ipa`** as a downloadable artifact.
+5. Sideload `TrackIT-unsigned.ipa` onto an iPhone using AltStore / Sideloadly, or use **Codemagic** below for signed TestFlight / App Store releases.
 
 ### Option 2: Codemagic (Included in `codemagic.yaml` — Signed TestFlight & Unsigned IPA)
 1. Sign in at [codemagic.io](https://codemagic.io) with your GitHub account and select the `trackit-flutter` repository.
