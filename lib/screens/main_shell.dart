@@ -8,6 +8,7 @@ import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/discover_card.dart';
+import '../widgets/liquid_glass.dart';
 import 'auth_screens.dart';
 import 'community_screen.dart';
 import 'dashboard_screen.dart';
@@ -30,6 +31,33 @@ class _MainShellState extends State<MainShell> {
   int _index = 0;
   String? _discoverInitialQuery;
   int _discoverKeyNonce = 0;
+  final List<ScrollController> _scrollControllers = List.generate(
+    5,
+    (_) => ScrollController(),
+  );
+
+  @override
+  void dispose() {
+    for (final c in _scrollControllers) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _selectTab(int nextIndex) {
+    if (nextIndex == _index) {
+      final ctrl = _scrollControllers[nextIndex];
+      if (ctrl.hasClients && ctrl.offset > 0) {
+        ctrl.animateTo(
+          0,
+          duration: const Duration(milliseconds: 360),
+          curve: Curves.easeOutCubic,
+        );
+      }
+      return;
+    }
+    setState(() => _index = nextIndex);
+  }
 
   void _openDiscoverWithQuery(String query) {
     setState(() {
@@ -43,11 +71,11 @@ class _MainShellState extends State<MainShell> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,
       builder: (ctx) => DraggableScrollableSheet(
         expand: false,
         initialChildSize: 0.88,
-        minChildSize: 0.5,
+        minChildSize: 0.45,
         maxChildSize: 0.96,
         builder: (_, scrollCtrl) => _UniversalSearchSheet(
           scrollController: scrollCtrl,
@@ -66,7 +94,9 @@ class _MainShellState extends State<MainShell> {
     final badge = app.badgeTotal;
 
     return Scaffold(
-      appBar: AppBar(
+      extendBody: true,
+      extendBodyBehindAppBar: true,
+      appBar: LiquidGlassAppBar(
         titleSpacing: 16,
         title: Row(
           children: [
@@ -157,53 +187,61 @@ class _MainShellState extends State<MainShell> {
           const SizedBox(width: 4),
         ],
       ),
-      body: IndexedStack(
-        index: _index,
-        children: [
-          DashboardScreen(
-            isActive: _index == 0,
-            onSwitchTab: (i) => setState(() => _index = i),
-          ),
-          MoviesScreen(
-            isActive: _index == 1,
-            onSwitchTab: (i) => setState(() => _index = i),
-          ),
-          DiscoverScreen(
-            key: ValueKey('discover-$_discoverKeyNonce'),
-            isActive: _index == 2,
-            initialQuery: _discoverInitialQuery,
-          ),
-          WatchlistScreen(isActive: _index == 3),
-          const MoreScreen(),
-        ],
+      body: LiquidGlassBackground(
+        child: IndexedStack(
+          index: _index,
+          children: [
+            DashboardScreen(
+              isActive: _index == 0,
+              scrollController: _scrollControllers[0],
+              onSwitchTab: _selectTab,
+            ),
+            MoviesScreen(
+              isActive: _index == 1,
+              scrollController: _scrollControllers[1],
+              onSwitchTab: _selectTab,
+            ),
+            DiscoverScreen(
+              key: ValueKey('discover-$_discoverKeyNonce'),
+              isActive: _index == 2,
+              scrollController: _scrollControllers[2],
+              initialQuery: _discoverInitialQuery,
+            ),
+            WatchlistScreen(
+              isActive: _index == 3,
+              scrollController: _scrollControllers[3],
+            ),
+            MoreScreen(scrollController: _scrollControllers[4]),
+          ],
+        ),
       ),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: LiquidGlassDock(
         selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.tv_outlined),
-            selectedIcon: Icon(Icons.tv),
+        onDestinationSelected: _selectTab,
+        items: const [
+          LiquidDockItem(
+            icon: Icons.tv_outlined,
+            selectedIcon: Icons.tv,
             label: 'Shows',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.movie_outlined),
-            selectedIcon: Icon(Icons.movie),
+          LiquidDockItem(
+            icon: Icons.movie_outlined,
+            selectedIcon: Icons.movie,
             label: 'Movies',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.explore_outlined),
-            selectedIcon: Icon(Icons.explore),
+          LiquidDockItem(
+            icon: Icons.explore_outlined,
+            selectedIcon: Icons.explore,
             label: 'Discover',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.bookmark_outline),
-            selectedIcon: Icon(Icons.bookmark),
+          LiquidDockItem(
+            icon: Icons.bookmark_outline,
+            selectedIcon: Icons.bookmark,
             label: 'Watchlist',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.menu),
-            selectedIcon: Icon(Icons.menu_open),
+          LiquidDockItem(
+            icon: Icons.menu_rounded,
+            selectedIcon: Icons.menu_open_rounded,
             label: 'More',
           ),
         ],
@@ -386,17 +424,20 @@ class _UniversalSearchSheetState extends State<_UniversalSearchSheet> {
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-      child: Column(
-        children: [
-          const SizedBox(height: 10),
-          Container(
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: AppColors.borderStrong,
-              borderRadius: BorderRadius.circular(2),
+      child: LiquidGlass(
+        borderRadius: 28,
+        blur: 26,
+        child: Column(
+          children: [
+            const SizedBox(height: 10),
+            Container(
+              width: 42,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.30),
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
-          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
             child: Row(
@@ -471,6 +512,7 @@ class _UniversalSearchSheetState extends State<_UniversalSearchSheet> {
                           ),
           ),
         ],
+      ),
       ),
     );
   }

@@ -13,8 +13,9 @@ import 'show_detail_screen.dart';
 
 class WatchlistScreen extends StatefulWidget {
   final bool isActive;
+  final ScrollController? scrollController;
 
-  const WatchlistScreen({super.key, this.isActive = true});
+  const WatchlistScreen({super.key, this.isActive = true, this.scrollController});
 
   @override
   State<WatchlistScreen> createState() => _WatchlistScreenState();
@@ -166,10 +167,13 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
       );
     }
 
+    final pad = MediaQuery.paddingOf(context);
     return RefreshIndicator(
+      edgeOffset: pad.top,
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        controller: widget.scrollController,
+        padding: EdgeInsets.fromLTRB(16, pad.top + 12, 16, pad.bottom + 24),
         children: [
           Text(
             'Watchlist (${_data.total})',

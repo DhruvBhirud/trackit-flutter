@@ -72,9 +72,11 @@ class _CachedEntry {
 }
 
 class TrackItApiClient {
+  TrackItApiClient({http.Client? httpClient}) : _http = httpClient ?? http.Client();
+
   String _baseUrl = AppConfig.defaultApiBaseUrl;
   String? _token;
-  final http.Client _http = http.Client();
+  final http.Client _http;
   final Map<String, Future<dynamic>> _inflightGets = {};
   final Map<String, _CachedEntry> _cache = {};
 
@@ -210,7 +212,9 @@ class TrackItApiClient {
     }
 
     if (method == 'GET') {
-      final fut = run().whenComplete(() => _inflightGets.remove(urlKey));
+      final fut = run().whenComplete(() {
+        _inflightGets.remove(urlKey);
+      });
       _inflightGets[urlKey] = fut;
       return fut;
     }

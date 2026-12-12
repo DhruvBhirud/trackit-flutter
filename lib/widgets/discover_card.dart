@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../config/app_config.dart';
 import '../models/models.dart';
 import '../theme/app_theme.dart';
+import 'liquid_glass.dart';
 import 'poster_image.dart';
 
 class DiscoverCard extends StatelessWidget {
@@ -41,13 +42,9 @@ class DiscoverCard extends StatelessWidget {
         item.releaseDate != null && item.releaseDate!.compareTo(todayIso) > 0;
     final formattedRelease = AppConfig.formatReleaseDate(item.releaseDate);
 
-    return Container(
+    return GlassCard(
+      borderRadius: 18,
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

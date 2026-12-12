@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 
 import 'screens/auth_screens.dart';
 import 'screens/main_shell.dart';
@@ -11,14 +12,16 @@ void main() {
 }
 
 class TrackItApp extends StatefulWidget {
-  const TrackItApp({super.key});
+  final http.Client? httpClient;
+
+  const TrackItApp({super.key, this.httpClient});
 
   @override
   State<TrackItApp> createState() => _TrackItAppState();
 }
 
 class _TrackItAppState extends State<TrackItApp> {
-  final AppState _appState = AppState();
+  late final AppState _appState = AppState(httpClient: widget.httpClient);
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   late final Future<void> _initFuture;
   bool _wasLoggedIn = false;
@@ -56,6 +59,7 @@ class _TrackItAppState extends State<TrackItApp> {
         title: 'TrackIT',
         debugShowCheckedModeBanner: false,
         theme: buildAppTheme(),
+        scrollBehavior: const LiquidScrollBehavior(),
         home: FutureBuilder<void>(
           future: _initFuture,
           builder: (context, snapshot) {

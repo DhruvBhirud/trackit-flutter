@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
@@ -25,6 +26,7 @@ class _RatingBarWidgetState extends State<RatingBarWidget> {
   bool _saving = false;
 
   Future<void> _setRating(int score) async {
+    HapticFeedback.selectionClick();
     final app = AppStateScope.of(context);
     setState(() => _saving = true);
     try {

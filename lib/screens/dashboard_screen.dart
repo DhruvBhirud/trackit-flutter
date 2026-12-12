@@ -6,6 +6,7 @@ import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/discover_card.dart';
+import '../widgets/liquid_glass.dart';
 import '../widgets/pagination_bar.dart';
 import '../widgets/poster_image.dart';
 import 'auth_screens.dart';
@@ -14,8 +15,14 @@ import 'show_detail_screen.dart';
 class DashboardScreen extends StatefulWidget {
   final ValueChanged<int>? onSwitchTab;
   final bool isActive;
+  final ScrollController? scrollController;
 
-  const DashboardScreen({super.key, this.onSwitchTab, this.isActive = true});
+  const DashboardScreen({
+    super.key,
+    this.onSwitchTab,
+    this.isActive = true,
+    this.scrollController,
+  });
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -139,7 +146,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       final res = await app.api.discoverCatalog(
         mediaType: 'tv',
         category: _discoverCategory,
-        sort: _discoverCategory == 'upcoming' ? 'soonest' : 'popularity',
+        sort: _discoverCategory == 'upcoming' ? 'soonest' : 'popular',
         limit: 12,
       );
       if (mounted) {
@@ -348,10 +355,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final app = AppStateScope.of(context);
+    final pad = MediaQuery.paddingOf(context);
     return RefreshIndicator(
+      edgeOffset: pad.top,
       onRefresh: () => _loadAll(forceRefresh: true),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+        controller: widget.scrollController,
+        padding: EdgeInsets.fromLTRB(16, pad.top + 12, 16, pad.bottom + 24),
         children: [
           if (!app.isLoggedIn) ...[
             Container(
@@ -637,13 +647,9 @@ class _MyShowCard extends StatelessWidget {
     final inWatchlist = p.watchlistId != null;
     final pct = (p.progressPercent.clamp(0, 100)) / 100.0;
 
-    return Container(
+    return GlassCard(
+      borderRadius: 18,
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
       child: Column(
         children: [
           Row(

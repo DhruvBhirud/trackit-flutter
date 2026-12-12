@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/app_config.dart';
@@ -8,11 +9,13 @@ import '../models/models.dart';
 import '../services/api_client.dart';
 
 class AppState extends ChangeNotifier {
+  AppState({http.Client? httpClient}) : api = TrackItApiClient(httpClient: httpClient);
+
   static const _kTokenKey = 'trackit_token';
   static const _kBaseUrlKey = 'trackit_api_base_url';
   static const _kRegionKey = 'trackit_watch_region';
 
-  final TrackItApiClient api = TrackItApiClient();
+  final TrackItApiClient api;
 
   User? _user;
   bool _loading = true;

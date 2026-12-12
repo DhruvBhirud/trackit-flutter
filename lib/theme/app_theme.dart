@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
 class AppColors {
@@ -24,6 +25,16 @@ class AppColors {
   static const Color textMuted = Color(0xFF64748B);
 }
 
+/// iOS-style rubber-band bouncing scroll physics across all platforms.
+class LiquidScrollBehavior extends MaterialScrollBehavior {
+  const LiquidScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    return const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
+  }
+}
+
 ThemeData buildAppTheme() {
   final base = ThemeData.dark(useMaterial3: true);
   return base.copyWith(
@@ -38,60 +49,77 @@ ThemeData buildAppTheme() {
       onSurface: AppColors.textPrimary,
       onError: Colors.white,
     ),
+    // Enable iPhone-style edge-swipe interactive back navigation on both iOS and Android.
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
+      },
+    ),
     appBarTheme: const AppBarTheme(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,
       foregroundColor: AppColors.textPrimary,
       elevation: 0,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
     ),
     cardTheme: CardThemeData(
-      color: AppColors.surface,
+      color: AppColors.surface.withValues(alpha: 0.72),
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.border),
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: Colors.white.withValues(alpha: 0.11)),
       ),
       margin: EdgeInsets.zero,
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: AppColors.surface,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppColors.borderStrong),
+        borderRadius: BorderRadius.circular(24),
       ),
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+    ),
+    chipTheme: base.chipTheme.copyWith(
+      backgroundColor: Colors.white.withValues(alpha: 0.06),
+      selectedColor: AppColors.indigo.withValues(alpha: 0.34),
+      side: BorderSide(color: Colors.white.withValues(alpha: 0.14)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      labelStyle: const TextStyle(fontSize: 12, color: AppColors.textPrimary),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: AppColors.surfaceMuted,
+      fillColor: Colors.white.withValues(alpha: 0.06),
       hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 14),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.borderStrong),
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.14)),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.borderStrong),
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.14)),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.indigo, width: 1.5),
-      ),
-    ),
-    navigationBarTheme: const NavigationBarThemeData(
-      backgroundColor: Color(0xFF0C101A),
-      indicatorColor: Color(0x334F46E5),
-      labelTextStyle: WidgetStatePropertyAll(
-        TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppColors.indigoLight, width: 1.5),
       ),
     ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: AppColors.surfaceHighlight,
+      backgroundColor: const Color(0xFF172036),
       contentTextStyle: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
       behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: Colors.white.withValues(alpha: 0.14)),
+      ),
     ),
-    dividerColor: AppColors.border,
+    dividerColor: Colors.white.withValues(alpha: 0.10),
   );
 }

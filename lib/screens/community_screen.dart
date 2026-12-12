@@ -7,6 +7,7 @@ import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/follow_widgets.dart';
+import '../widgets/liquid_glass.dart';
 import '../widgets/pagination_bar.dart';
 import '../widgets/poster_image.dart';
 import 'auth_screens.dart';
@@ -353,7 +354,7 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
     final unreadCount = app.unreadCount;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: LiquidGlassAppBar(
         title: const Text('Community'),
         bottom: TabBar(
           controller: _tabController,
@@ -367,13 +368,15 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          _buildFeedTab(app),
-          _buildPeopleTab(app),
-          _buildNotificationsTab(app),
-        ],
+      body: LiquidGlassBackground(
+        child: TabBarView(
+          controller: _tabController,
+          children: [
+            _buildFeedTab(app),
+            _buildPeopleTab(app),
+            _buildNotificationsTab(app),
+          ],
+        ),
       ),
     );
   }

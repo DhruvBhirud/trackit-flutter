@@ -1,5 +1,10 @@
+import 'dart:convert';
+
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trackit_flutter/config/app_config.dart';
 import 'package:trackit_flutter/main.dart';
@@ -10,6 +15,7 @@ import 'package:trackit_flutter/services/api_client.dart';
 import 'package:trackit_flutter/state/app_state.dart';
 import 'package:trackit_flutter/theme/app_theme.dart';
 import 'package:trackit_flutter/widgets/discover_card.dart';
+import 'package:trackit_flutter/widgets/liquid_glass.dart';
 
 void main() {
   group('AppConfig & formatting', () {
@@ -214,6 +220,198 @@ void main() {
 
       expect(find.byType(LoginScreen), findsOneWidget);
       expect(find.byType(MainShell), findsNothing);
+    });
+
+    testWidgets(
+        'Sign In transitions to MainShell and Dashboard immediately fetches shows & discover with valid params',
+        (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final recordedRequests = <String>[];
+      final authHeaders = <String, String?>{};
+
+      final mockClient = MockClient((http.Request req) async {
+        recordedRequests.add('${req.method} ${req.url.path}?${req.url.query}');
+        authHeaders[req.url.path] = req.headers['Authorization'];
+
+        if (req.url.path == '/api/v1/auth/login') {
+          return http.Response(
+            jsonEncode({
+              'access_token': 'jwt-demo-token',
+              'token_type': 'bearer',
+              'user': {
+                'id': 7,
+                'username': 'demo',
+                'email': 'demo@example.com',
+                'display_name': 'Demo User',
+                'timezone': 'UTC',
+                'date_format': 'mdy',
+                'is_private': false,
+                'has_custom_tmdb_api_key': false,
+                'created_at': '2026-01-01T00:00:00Z',
+              },
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        if (req.url.path == '/api/v1/tracking/my-shows') {
+          return http.Response(
+            jsonEncode({
+              'items': [
+                {
+                  'show': {
+                    'id': 42,
+                    'tmdb_id': 1396,
+                    'slug': 'breaking-bad',
+                    'name': 'Breaking Bad',
+                    'year': 2008,
+                    'overview': 'Chemistry teacher.',
+                    'poster_path': '',
+                    'backdrop_path': '',
+                    'status': 'Ended',
+                    'total_episodes': 62,
+                  },
+                  'progress': {
+                    'show_id': 42,
+                    'episodes_watched': 10,
+                    'aired_episodes': 62,
+                    'total_episodes': 62,
+                    'progress_percent': 16.1,
+                    'status': 'watching',
+                    'watched_episode_ids': [1, 2],
+                    'episode_plays': {'1': 1},
+                  },
+                },
+              ],
+              'total': 1,
+              'page': 1,
+              'limit': 12,
+              'pages': 1,
+              'has_next': false,
+              'has_prev': false,
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        if (req.url.path == '/api/v1/catalog/discover') {
+          expect(req.url.queryParameters['sort'], 'popular');
+          return http.Response(
+            jsonEncode({
+              'items': [
+                {
+                  'media_type': 'tv',
+                  'tmdb_id': 1399,
+                  'title': 'Trending Show Demo',
+                  'year': 2026,
+                  'overview': 'Popular series.',
+                  'poster_path': '',
+                  'local_id': null,
+                  'watchlist_id': null,
+                },
+              ],
+              'total': 1,
+              'page': 1,
+              'limit': 12,
+              'pages': 1,
+              'has_next': false,
+              'has_prev': false,
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        if (req.url.path == '/api/v1/community/notifications/unread-count') {
+          return http.Response(
+            jsonEncode({'unread_count': 2, 'pending_requests_count': 1}),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        return http.Response('{"detail":"Unexpected path"}', 404);
+      });
+
+      await tester.pumpWidget(TrackItApp(httpClient: mockClient));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+
+      expect(find.byType(LoginScreen), findsOneWidget);
+      await tester.enterText(find.byType(TextField).at(0), 'demo');
+      await tester.enterText(find.byType(TextField).at(1), 'password123');
+      await tester.tap(find.widgetWithText(FilledButton, 'Sign In'));
+      for (int i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      expect(find.byType(MainShell), findsOneWidget);
+      expect(find.text('Breaking Bad'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      await tester.scrollUntilVisible(
+        find.text('Trending Show Demo'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Trending Show Demo'), findsOneWidget);
+      expect(
+        recordedRequests,
+        containsAll([
+          'POST /api/v1/auth/login?',
+          'GET /api/v1/tracking/my-shows?page=1&limit=12',
+          'GET /api/v1/catalog/discover?media_type=tv&category=trending&sort=popular&page=1&limit=12',
+          'GET /api/v1/community/notifications/unread-count?',
+        ]),
+      );
+      expect(authHeaders['/api/v1/tracking/my-shows'], 'Bearer jwt-demo-token');
+    });
+  });
+
+  group('Liquid Glass & iOS gestures', () {
+    test('buildAppTheme enables Cupertino edge swipe-back transitions across platforms', () {
+      final theme = buildAppTheme();
+      expect(
+        theme.pageTransitionsTheme.builders[TargetPlatform.android],
+        isA<CupertinoPageTransitionsBuilder>(),
+      );
+      expect(
+        theme.pageTransitionsTheme.builders[TargetPlatform.iOS],
+        isA<CupertinoPageTransitionsBuilder>(),
+      );
+    });
+
+    testWidgets('LiquidGlassDock switches tabs and renders BackdropFilter glass surfaces',
+        (WidgetTester tester) async {
+      int selected = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(),
+          scrollBehavior: const LiquidScrollBehavior(),
+          home: Scaffold(
+            extendBody: true,
+            body: const LiquidGlassBackground(
+              child: Center(
+                child: GlassCard(child: Text('Glass Body')),
+              ),
+            ),
+            bottomNavigationBar: StatefulBuilder(
+              builder: (context, setState) => LiquidGlassDock(
+                selectedIndex: selected,
+                onDestinationSelected: (i) => setState(() => selected = i),
+                items: const [
+                  LiquidDockItem(icon: Icons.tv_outlined, selectedIcon: Icons.tv, label: 'Shows'),
+                  LiquidDockItem(icon: Icons.movie_outlined, selectedIcon: Icons.movie, label: 'Movies'),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byType(BackdropFilter), findsWidgets);
+      expect(find.text('Glass Body'), findsOneWidget);
+
+      await tester.tap(find.text('Movies'));
+      await tester.pumpAndSettle();
+      expect(selected, 1);
     });
   });
 }

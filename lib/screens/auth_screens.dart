@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/api_client.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/liquid_glass.dart';
 import '../widgets/server_url_dialog.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -66,20 +67,21 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final topPad = MediaQuery.paddingOf(context).top;
     return Scaffold(
-      appBar: AppBar(title: const Text('Sign In')),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Container(
-            constraints: const BoxConstraints(maxWidth: 420),
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Column(
+      extendBodyBehindAppBar: true,
+      appBar: const LiquidGlassAppBar(title: Text('Sign In')),
+      body: LiquidGlassBackground(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(20, topPad + kToolbarHeight + 16, 20, 24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: LiquidGlass(
+                borderRadius: 24,
+                blur: 24,
+                padding: const EdgeInsets.all(22),
+                child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const Text(
@@ -163,6 +165,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   },
                 ),
               ],
+              ),
+            ),
             ),
           ),
         ),
@@ -256,20 +260,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final topPad = MediaQuery.paddingOf(context).top;
     return Scaffold(
-      appBar: AppBar(title: const Text('Create Account')),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Container(
-            constraints: const BoxConstraints(maxWidth: 420),
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Column(
+      extendBodyBehindAppBar: true,
+      appBar: const LiquidGlassAppBar(title: Text('Create Account')),
+      body: LiquidGlassBackground(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(20, topPad + kToolbarHeight + 16, 20, 24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: LiquidGlass(
+                borderRadius: 24,
+                blur: 24,
+                padding: const EdgeInsets.all(22),
+                child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const Text(
@@ -352,6 +357,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   },
                 ),
               ],
+              ),
+            ),
             ),
           ),
         ),

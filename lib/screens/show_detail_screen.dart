@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../models/models.dart';
 import '../services/api_client.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/confirm_dialog.dart';
+import '../widgets/liquid_glass.dart';
 import '../widgets/pagination_bar.dart';
 import '../widgets/poster_image.dart';
 import '../widgets/rating_bar.dart';
@@ -100,6 +102,7 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
     bool markPrevInSeason = false,
     bool markPrevSeasons = false,
   }) async {
+    HapticFeedback.lightImpact();
     final app = AppStateScope.of(context);
     final isBulk = markPrevInSeason || markPrevSeasons;
     setState(() {
@@ -190,58 +193,73 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
     if (!mounted) return;
     final choice = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      backgroundColor: Colors.transparent,
       builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Mark S${ep.seasonNumber}E${ep.episodeNumber} as watched',
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              '"${ep.name}" has earlier unwatched episodes. Choose what to mark:',
-              style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 16),
-            OutlinedButton.icon(
-              onPressed: () => Navigator.of(ctx).pop('single'),
-              icon: const Icon(Icons.check, size: 16, color: AppColors.emeraldLight),
-              label: Text('Only S${ep.seasonNumber}E${ep.episodeNumber}'),
-              style: OutlinedButton.styleFrom(alignment: Alignment.centerLeft, padding: const EdgeInsets.all(14)),
-            ),
-            const SizedBox(height: 8),
-            if (priorInSeason > 0) ...[
-              OutlinedButton.icon(
-                onPressed: () => Navigator.of(ctx).pop('season'),
-                icon: const Icon(Icons.playlist_add_check, size: 18, color: AppColors.indigoLight),
-                label: Text(
-                  'Mark previous in Season ${ep.seasonNumber} too (+$priorInSeason eps)',
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        child: LiquidGlass(
+          borderRadius: 26,
+          blur: 24,
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 14),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.28),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
-                style: OutlinedButton.styleFrom(alignment: Alignment.centerLeft, padding: const EdgeInsets.all(14)),
+              ),
+              Text(
+                'Mark S${ep.seasonNumber}E${ep.episodeNumber} as watched',
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '"${ep.name}" has earlier unwatched episodes. Choose what to mark:',
+                style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(ctx).pop('single'),
+                icon: const Icon(Icons.check, size: 16, color: AppColors.emeraldLight),
+                label: Text('Only S${ep.seasonNumber}E${ep.episodeNumber}'),
+                style: OutlinedButton.styleFrom(
+                    alignment: Alignment.centerLeft, padding: const EdgeInsets.all(14)),
               ),
               const SizedBox(height: 8),
+              if (priorInSeason > 0) ...[
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.of(ctx).pop('season'),
+                  icon: const Icon(Icons.playlist_add_check, size: 18, color: AppColors.indigoLight),
+                  label: Text(
+                    'Mark previous in Season ${ep.seasonNumber} too (+$priorInSeason eps)',
+                  ),
+                  style: OutlinedButton.styleFrom(
+                      alignment: Alignment.centerLeft, padding: const EdgeInsets.all(14)),
+                ),
+                const SizedBox(height: 8),
+              ],
+              if (priorSeasons > 0)
+                FilledButton.icon(
+                  onPressed: () => Navigator.of(ctx).pop('all_prev'),
+                  icon: const Icon(Icons.layers, size: 16),
+                  label: Text(
+                    'Mark previous in Season ${ep.seasonNumber} + all previous seasons (+${priorInSeason + priorSeasons} eps)',
+                  ),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.indigo,
+                    alignment: Alignment.centerLeft,
+                    padding: const EdgeInsets.all(14),
+                  ),
+                ),
             ],
-            if (priorSeasons > 0)
-              FilledButton.icon(
-                onPressed: () => Navigator.of(ctx).pop('all_prev'),
-                icon: const Icon(Icons.layers, size: 16),
-                label: Text(
-                  'Mark previous in Season ${ep.seasonNumber} + all previous seasons (+${priorInSeason + priorSeasons} eps)',
-                ),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.indigo,
-                  alignment: Alignment.centerLeft,
-                  padding: const EdgeInsets.all(14),
-                ),
-              ),
-          ],
+          ),
         ),
       ),
     );
@@ -350,12 +368,15 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
     final show = _show;
 
     return Scaffold(
-      appBar: AppBar(title: Text(show?.name ?? 'Show')),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : show == null
-              ? Center(child: Text(_error ?? 'Show not found.'))
-              : _buildBody(app, show),
+      extendBodyBehindAppBar: true,
+      appBar: LiquidGlassAppBar(title: Text(show?.name ?? 'Show')),
+      body: LiquidGlassBackground(
+        child: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : show == null
+                ? Center(child: Text(_error ?? 'Show not found.'))
+                : _buildBody(app, show),
+      ),
     );
   }
 
@@ -384,18 +405,21 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
         ? eligibleSeasonEps.map((e) => _episodePlays(e.id)).reduce((a, b) => a < b ? a : b)
         : 0;
 
+    final pad = MediaQuery.paddingOf(context);
     return RefreshIndicator(
+      edgeOffset: pad.top + kToolbarHeight,
       onRefresh: _refreshProgress,
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          pad.top + kToolbarHeight + 12,
+          16,
+          pad.bottom + 24,
+        ),
         children: [
-          Container(
+          GlassCard(
+            borderRadius: 20,
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.border),
-            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

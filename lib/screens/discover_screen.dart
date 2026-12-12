@@ -14,8 +14,14 @@ import 'show_detail_screen.dart';
 class DiscoverScreen extends StatefulWidget {
   final String? initialQuery;
   final bool isActive;
+  final ScrollController? scrollController;
 
-  const DiscoverScreen({super.key, this.initialQuery, this.isActive = true});
+  const DiscoverScreen({
+    super.key,
+    this.initialQuery,
+    this.isActive = true,
+    this.scrollController,
+  });
 
   @override
   State<DiscoverScreen> createState() => _DiscoverScreenState();
@@ -64,7 +70,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   int? _genreId;
   String _country = '';
   String _theme = '';
-  String _sort = 'popularity'; // popularity | rating | recent | soonest
+  String _sort = 'popular'; // popular | top_rated | newest | soonest
   int _page = 1;
 
   CatalogGenres _genres = const CatalogGenres(movie: [], tv: []);
@@ -186,7 +192,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     try {
       final res = await AppStateScope.of(context).api.searchCatalog(
             q: q,
-            mediaType: _mediaType,
+            mediaType: _mediaType == 'all' ? 'multi' : _mediaType,
             page: _page,
             limit: 18,
           );
@@ -421,8 +427,10 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   @override
   Widget build(BuildContext context) {
     final inSearchMode = _searchQuery.isNotEmpty;
+    final pad = MediaQuery.paddingOf(context);
 
     return RefreshIndicator(
+      edgeOffset: pad.top,
       onRefresh: () async {
         await Future.wait([
           _loadUpcoming(),
@@ -430,7 +438,8 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
         ]);
       },
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+        controller: widget.scrollController,
+        padding: EdgeInsets.fromLTRB(16, pad.top + 12, 16, pad.bottom + 24),
         children: [
           TextField(
             controller: _searchController,
@@ -591,7 +600,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                         onSelected: (_) {
                           setState(() {
                             _category = cat.$1;
-                            _sort = cat.$1 == 'upcoming' ? 'soonest' : 'popularity';
+                            _sort = cat.$1 == 'upcoming' ? 'soonest' : 'popular';
                             _page = 1;
                           });
                           _loadDiscover();
@@ -661,9 +670,9 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                     label: 'Sort',
                     value: _sort,
                     items: const [
-                      DropdownMenuItem(value: 'popularity', child: Text('Most Popular')),
-                      DropdownMenuItem(value: 'rating', child: Text('Top Rated')),
-                      DropdownMenuItem(value: 'recent', child: Text('Newest First')),
+                      DropdownMenuItem(value: 'popular', child: Text('Most Popular')),
+                      DropdownMenuItem(value: 'top_rated', child: Text('Top Rated')),
+                      DropdownMenuItem(value: 'newest', child: Text('Newest First')),
                       DropdownMenuItem(value: 'soonest', child: Text('Soonest Release')),
                     ],
                     onChanged: (v) {

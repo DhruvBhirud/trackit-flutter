@@ -4,6 +4,7 @@ import '../models/models.dart';
 import '../services/api_client.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/liquid_glass.dart';
 import '../widgets/poster_image.dart';
 import '../widgets/rating_bar.dart';
 import '../widgets/where_to_watch_card.dart';
@@ -105,26 +106,31 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
   Widget build(BuildContext context) {
     final app = AppStateScope.of(context);
     final movie = _movie;
+    final pad = MediaQuery.paddingOf(context);
 
     return Scaffold(
-      appBar: AppBar(title: Text(movie?.title ?? 'Movie')),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : movie == null
-              ? Center(child: Text(_error ?? 'Movie not found.'))
-              : RefreshIndicator(
-                  onRefresh: _refreshStatus,
-                  child: ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: AppColors.border),
-                        ),
-                        child: Column(
+      extendBodyBehindAppBar: true,
+      appBar: LiquidGlassAppBar(title: Text(movie?.title ?? 'Movie')),
+      body: LiquidGlassBackground(
+        child: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : movie == null
+                ? Center(child: Text(_error ?? 'Movie not found.'))
+                : RefreshIndicator(
+                    edgeOffset: pad.top + kToolbarHeight,
+                    onRefresh: _refreshStatus,
+                    child: ListView(
+                      padding: EdgeInsets.fromLTRB(
+                        16,
+                        pad.top + kToolbarHeight + 12,
+                        16,
+                        pad.bottom + 24,
+                      ),
+                      children: [
+                        GlassCard(
+                          borderRadius: 20,
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
@@ -253,6 +259,7 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                     ],
                   ),
                 ),
+      ),
     );
   }
 }

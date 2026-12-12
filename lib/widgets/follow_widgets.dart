@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/models.dart';
 import '../theme/app_theme.dart';
+import 'liquid_glass.dart';
 
 class FollowButtonWidget extends StatelessWidget {
   final bool isFollowing;
@@ -105,14 +106,10 @@ class UserFollowCard extends StatelessWidget {
 
     return InkWell(
       onTap: onOpenProfile,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
+      borderRadius: BorderRadius.circular(18),
+      child: GlassCard(
+        borderRadius: 18,
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.border),
-        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

@@ -5,6 +5,7 @@ import '../services/api_client.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/discover_card.dart';
+import '../widgets/liquid_glass.dart';
 import '../widgets/pagination_bar.dart';
 import '../widgets/poster_image.dart';
 import 'auth_screens.dart';
@@ -13,8 +14,14 @@ import 'movie_detail_screen.dart';
 class MoviesScreen extends StatefulWidget {
   final ValueChanged<int>? onSwitchTab;
   final bool isActive;
+  final ScrollController? scrollController;
 
-  const MoviesScreen({super.key, this.onSwitchTab, this.isActive = true});
+  const MoviesScreen({
+    super.key,
+    this.onSwitchTab,
+    this.isActive = true,
+    this.scrollController,
+  });
 
   @override
   State<MoviesScreen> createState() => _MoviesScreenState();
@@ -131,7 +138,7 @@ class _MoviesScreenState extends State<MoviesScreen> {
       final res = await app.api.discoverCatalog(
         mediaType: 'movie',
         category: _discoverCategory,
-        sort: _discoverCategory == 'upcoming' ? 'soonest' : 'popularity',
+        sort: _discoverCategory == 'upcoming' ? 'soonest' : 'popular',
         limit: 12,
       );
       if (mounted) {
@@ -298,10 +305,13 @@ class _MoviesScreenState extends State<MoviesScreen> {
   @override
   Widget build(BuildContext context) {
     final loggedIn = AppStateScope.of(context).isLoggedIn;
+    final pad = MediaQuery.paddingOf(context);
     return RefreshIndicator(
+      edgeOffset: pad.top,
       onRefresh: _loadAll,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+        controller: widget.scrollController,
+        padding: EdgeInsets.fromLTRB(16, pad.top + 12, 16, pad.bottom + 24),
         children: [
           if (loggedIn) ...[
             Row(
@@ -505,13 +515,9 @@ class _WatchedMovieCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final inWatchlist = item.watchlistId != null;
-    return Container(
+    return GlassCard(
+      borderRadius: 18,
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
