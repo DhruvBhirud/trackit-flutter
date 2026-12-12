@@ -1,0 +1,601 @@
+import 'package:flutter/material.dart';
+
+import '../models/models.dart';
+import '../services/api_client.dart';
+import '../state/app_state.dart';
+import '../theme/app_theme.dart';
+import '../widgets/discover_card.dart';
+import '../widgets/pagination_bar.dart';
+import '../widgets/poster_image.dart';
+import 'auth_screens.dart';
+import 'movie_detail_screen.dart';
+
+class MoviesScreen extends StatefulWidget {
+  final ValueChanged<int>? onSwitchTab;
+
+  const MoviesScreen({super.key, this.onSwitchTab});
+
+  @override
+  State<MoviesScreen> createState() => _MoviesScreenState();
+}
+
+class _MoviesScreenState extends State<MoviesScreen> {
+  final TextEditingController _searchController = TextEditingController();
+
+  PaginatedResponse<MyMovieItem> _moviesPage = PaginatedResponse.empty(limit: 12);
+  bool _loading = true;
+  String? _error;
+  int _page = 1;
+  String _search = '';
+
+  String _discoverCategory = 'trending'; // trending | popular | upcoming
+  List<SearchResult> _discoverMovies = const [];
+  bool _discoverLoading = true;
+  String? _discoverError;
+
+  final BusyTracker<int> _rewatchIds = BusyTracker<int>();
+  final BusyTracker<int> _watchlistMovieIds = BusyTracker<int>();
+  final BusyTracker<int> _importingTmdbIds = BusyTracker<int>();
+  final BusyTracker<int> _watchingTmdbIds = BusyTracker<int>();
+  final BusyTracker<int> _watchlistTmdbIds = BusyTracker<int>();
+
+  bool _wasLoggedIn = false;
+  bool _initialized = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final loggedIn = AppStateScope.of(context).isLoggedIn;
+    if (!_initialized || loggedIn != _wasLoggedIn) {
+      _initialized = true;
+      _wasLoggedIn = loggedIn;
+      _loadAll();
+    }
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadAll() async {
+    await Future.wait([_loadMyMovies(), _loadDiscoverMovies()]);
+  }
+
+  Future<void> _loadMyMovies() async {
+    final app = AppStateScope.of(context);
+    if (!app.isLoggedIn) {
+      if (mounted) {
+        setState(() {
+          _moviesPage = PaginatedResponse.empty(limit: 12);
+          _loading = false;
+          _error = null;
+        });
+      }
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final res = await app.api.getMyMovies(
+        page: _page,
+        limit: 12,
+        q: _search.trim().isEmpty ? null : _search.trim(),
+      );
+      if (mounted) {
+        setState(() {
+          _moviesPage = res;
+          _loading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = ApiException.readable(e);
+          _loading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadDiscoverMovies() async {
+    final app = AppStateScope.of(context);
+    setState(() {
+      _discoverLoading = true;
+      _discoverError = null;
+    });
+    try {
+      final res = await app.api.discoverCatalog(
+        mediaType: 'movie',
+        category: _discoverCategory,
+        sort: _discoverCategory == 'upcoming' ? 'soonest' : 'popularity',
+        limit: 12,
+      );
+      if (mounted) {
+        setState(() {
+          _discoverMovies = res.items;
+          _discoverLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _discoverError = ApiException.readable(e);
+          _discoverLoading = false;
+        });
+      }
+    }
+  }
+
+  void _showSnack(String msg, {bool error = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        backgroundColor: error ? AppColors.rose : AppColors.emerald,
+      ),
+    );
+  }
+
+  bool _requireLogin() {
+    if (AppStateScope.of(context).isLoggedIn) return true;
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginScreen()));
+    return false;
+  }
+
+  Future<void> _logRewatch(MyMovieItem item) async {
+    if (_rewatchIds.has(item.movie.id)) return;
+    if (!_requireLogin()) return;
+    setState(() => _rewatchIds.add(item.movie.id));
+    try {
+      await AppStateScope.of(context).api.watchMovie(item.movie.id);
+      await _loadMyMovies();
+      _showSnack('Logged rewatch of "${item.movie.title}"');
+    } catch (e) {
+      _showSnack(ApiException.readable(e), error: true);
+    } finally {
+      if (mounted) setState(() => _rewatchIds.remove(item.movie.id));
+    }
+  }
+
+  Future<void> _toggleMyMovieWatchlist(MyMovieItem item) async {
+    if (_watchlistMovieIds.has(item.movie.id)) return;
+    if (!_requireLogin()) return;
+    final api = AppStateScope.of(context).api;
+    setState(() => _watchlistMovieIds.add(item.movie.id));
+    try {
+      int? nextWl;
+      if (item.watchlistId != null) {
+        await api.removeFromWatchlist(item.watchlistId!);
+        nextWl = null;
+      } else {
+        nextWl = await api.addToWatchlist(itemType: 'movie', itemId: item.movie.id);
+      }
+      if (!mounted) return;
+      setState(() {
+        final items = _moviesPage.items.map((it) {
+          if (it.movie.id != item.movie.id) return it;
+          return nextWl == null
+              ? it.copyWith(clearWatchlist: true)
+              : it.copyWith(watchlistId: nextWl);
+        }).toList();
+        _moviesPage = PaginatedResponse<MyMovieItem>(
+          items: items,
+          total: _moviesPage.total,
+          page: _moviesPage.page,
+          limit: _moviesPage.limit,
+          pages: _moviesPage.pages,
+          hasNext: _moviesPage.hasNext,
+          hasPrev: _moviesPage.hasPrev,
+        );
+      });
+    } catch (e) {
+      _showSnack(ApiException.readable(e), error: true);
+    } finally {
+      if (mounted) setState(() => _watchlistMovieIds.remove(item.movie.id));
+    }
+  }
+
+  Future<void> _importDiscoverMovie(SearchResult item) async {
+    if (_importingTmdbIds.has(item.tmdbId)) return;
+    if (!_requireLogin()) return;
+    setState(() => _importingTmdbIds.add(item.tmdbId));
+    try {
+      final movie = await AppStateScope.of(context).api.importMovie(item.tmdbId);
+      if (!mounted) return;
+      setState(() {
+        _discoverMovies = _discoverMovies
+            .map((d) => d.tmdbId == item.tmdbId ? d.copyWith(localId: movie.id) : d)
+            .toList();
+      });
+    } catch (e) {
+      _showSnack(ApiException.readable(e), error: true);
+    } finally {
+      if (mounted) setState(() => _importingTmdbIds.remove(item.tmdbId));
+    }
+  }
+
+  Future<void> _watchFromDiscover(SearchResult item) async {
+    if (_watchingTmdbIds.has(item.tmdbId)) return;
+    if (!_requireLogin()) return;
+    setState(() => _watchingTmdbIds.add(item.tmdbId));
+    try {
+      final api = AppStateScope.of(context).api;
+      int? localId = item.localId;
+      if (localId == null) {
+        final imported = await api.importMovie(item.tmdbId);
+        localId = imported.id;
+      }
+      await api.watchMovie(localId);
+      if (!mounted) return;
+      setState(() {
+        _discoverMovies = _discoverMovies
+            .map((d) => d.tmdbId == item.tmdbId ? d.copyWith(localId: localId) : d)
+            .toList();
+      });
+      await _loadMyMovies();
+      _showSnack('Marked "${item.title}" as watched');
+    } catch (e) {
+      _showSnack(ApiException.readable(e), error: true);
+    } finally {
+      if (mounted) setState(() => _watchingTmdbIds.remove(item.tmdbId));
+    }
+  }
+
+  Future<void> _toggleDiscoverWatchlist(SearchResult item) async {
+    if (_watchlistTmdbIds.has(item.tmdbId)) return;
+    if (!_requireLogin()) return;
+    setState(() => _watchlistTmdbIds.add(item.tmdbId));
+    try {
+      final res = await AppStateScope.of(context).api.toggleDiscoverWatchlist(item);
+      if (!mounted) return;
+      setState(() {
+        _discoverMovies = _discoverMovies.map((d) {
+          if (d.tmdbId != item.tmdbId) return d;
+          return d.copyWith(
+            localId: res.localId,
+            watchlistId: res.watchlistId,
+            clearWatchlist: res.watchlistId == null,
+          );
+        }).toList();
+      });
+    } catch (e) {
+      _showSnack(ApiException.readable(e), error: true);
+    } finally {
+      if (mounted) setState(() => _watchlistTmdbIds.remove(item.tmdbId));
+    }
+  }
+
+  void _openMovieDetail(int movieId) {
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => MovieDetailScreen(movieId: movieId)))
+        .then((_) => _loadMyMovies());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loggedIn = AppStateScope.of(context).isLoggedIn;
+    return RefreshIndicator(
+      onRefresh: _loadAll,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+        children: [
+          if (loggedIn) ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Watched Movies',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                ),
+                Text(
+                  '${_moviesPage.total} movies',
+                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _searchController,
+              decoration: InputDecoration(
+                hintText: 'Search watched movies...',
+                prefixIcon: const Icon(Icons.search, size: 20),
+                suffixIcon: _searchController.text.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.close, size: 18),
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() {
+                            _search = '';
+                            _page = 1;
+                          });
+                          _loadMyMovies();
+                        },
+                      )
+                    : null,
+              ),
+              onSubmitted: (val) {
+                setState(() {
+                  _search = val;
+                  _page = 1;
+                });
+                _loadMyMovies();
+              },
+              onChanged: (val) {
+                if (val.isEmpty && _search.isNotEmpty) {
+                  setState(() {
+                    _search = '';
+                    _page = 1;
+                  });
+                  _loadMyMovies();
+                } else {
+                  setState(() {});
+                }
+              },
+            ),
+            const SizedBox(height: 12),
+            if (_loading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 28),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_error != null)
+              Center(
+                child: Column(
+                  children: [
+                    Text(_error!, style: const TextStyle(color: AppColors.roseLight)),
+                    TextButton(onPressed: _loadMyMovies, child: const Text('Retry')),
+                  ],
+                ),
+              )
+            else if (_moviesPage.items.isEmpty)
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: const Text(
+                  'No watched movies yet. Pick one from Browse Movies below or Discover.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                ),
+              )
+            else ...[
+              for (final item in _moviesPage.items)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _WatchedMovieCard(
+                    item: item,
+                    rewatchBusy: _rewatchIds.has(item.movie.id),
+                    watchlistBusy: _watchlistMovieIds.has(item.movie.id),
+                    onOpen: () => _openMovieDetail(item.movie.id),
+                    onRewatch: () => _logRewatch(item),
+                    onToggleWatchlist: () => _toggleMyMovieWatchlist(item),
+                  ),
+                ),
+              PaginationBar(
+                page: _moviesPage.page,
+                pages: _moviesPage.pages,
+                total: _moviesPage.total,
+                onPageChanged: (p) {
+                  setState(() => _page = p);
+                  _loadMyMovies();
+                },
+              ),
+            ],
+            const SizedBox(height: 22),
+          ],
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Browse Movies',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              ),
+              if (widget.onSwitchTab != null)
+                TextButton(
+                  onPressed: () => widget.onSwitchTab!(2),
+                  child: const Text('Full Discover'),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final cat in const [
+                  ('trending', 'Trending'),
+                  ('popular', 'Popular'),
+                  ('upcoming', 'Upcoming'),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(cat.$2),
+                      selected: _discoverCategory == cat.$1,
+                      onSelected: (_) {
+                        setState(() => _discoverCategory = cat.$1);
+                        _loadDiscoverMovies();
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (_discoverLoading)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 28),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_discoverError != null)
+            Center(
+              child: Column(
+                children: [
+                  Text(_discoverError!, style: const TextStyle(color: AppColors.roseLight)),
+                  TextButton(onPressed: _loadDiscoverMovies, child: const Text('Retry')),
+                ],
+              ),
+            )
+          else
+            for (final item in _discoverMovies)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: DiscoverCard(
+                  item: item,
+                  showReleaseDate: _discoverCategory == 'upcoming',
+                  importing: _importingTmdbIds.has(item.tmdbId),
+                  marking: _watchingTmdbIds.has(item.tmdbId),
+                  watchlistBusy: _watchlistTmdbIds.has(item.tmdbId),
+                  onImport: () => _importDiscoverMovie(item),
+                  onMarkShortcut: () => _watchFromDiscover(item),
+                  onToggleWatchlist: () => _toggleDiscoverWatchlist(item),
+                  onViewDetail: item.localId != null ? () => _openMovieDetail(item.localId!) : null,
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WatchedMovieCard extends StatelessWidget {
+  final MyMovieItem item;
+  final bool rewatchBusy;
+  final bool watchlistBusy;
+  final VoidCallback onOpen;
+  final VoidCallback onRewatch;
+  final VoidCallback onToggleWatchlist;
+
+  const _WatchedMovieCard({
+    required this.item,
+    required this.rewatchBusy,
+    required this.watchlistBusy,
+    required this.onOpen,
+    required this.onRewatch,
+    required this.onToggleWatchlist,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final inWatchlist = item.watchlistId != null;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          GestureDetector(
+            onTap: onOpen,
+            child: PosterImage(
+              path: item.movie.posterPath,
+              width: 72,
+              height: 108,
+              size: 'w185',
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                GestureDetector(
+                  onTap: onOpen,
+                  child: Text(
+                    item.movie.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (item.movie.year != null)
+                      Text(
+                        '${item.movie.year}',
+                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                      ),
+                    if (item.movie.runtime != null)
+                      Text(
+                        '${item.movie.runtime}m',
+                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                      ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: AppColors.emerald.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                      child: Text(
+                        '${item.plays} ${item.plays == 1 ? 'play' : 'plays'}',
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.emeraldLight,
+                        ),
+                      ),
+                    ),
+                    if (item.rating != null)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.star, size: 13, color: AppColors.amberLight),
+                          const SizedBox(width: 2),
+                          Text(
+                            '${item.rating}/10',
+                            style: const TextStyle(fontSize: 11, color: AppColors.amberLight),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    FilledButton.icon(
+                      onPressed: rewatchBusy ? null : onRewatch,
+                      icon: const Icon(Icons.replay, size: 14),
+                      label: Text(
+                        rewatchBusy ? 'Saving...' : '+ Log Rewatch',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.indigo,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.outlined(
+                      onPressed: watchlistBusy ? null : onToggleWatchlist,
+                      tooltip: inWatchlist ? 'Remove from Watchlist' : 'Add to Watchlist',
+                      icon: Icon(
+                        inWatchlist ? Icons.bookmark : Icons.bookmark_border,
+                        size: 18,
+                        color: inWatchlist ? AppColors.amberLight : AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

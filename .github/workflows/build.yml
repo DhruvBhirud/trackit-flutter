@@ -1,0 +1,90 @@
+name: TrackIT Flutter CI (Android & iOS)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: 'Optional default API Base URL (e.g. https://api.example.com)'
+        required: false
+        default: ''
+
+jobs:
+  analyze-and-test:
+    name: Analyze & Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.1'
+          channel: 'stable'
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  build-android:
+    name: Build Android (APK & AAB)
+    needs: analyze-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.1'
+          channel: 'stable'
+          cache: true
+      - run: flutter pub get
+      - name: Build Android APK & App Bundle
+        env:
+          API_URL: ${{ inputs.api_base_url || vars.API_BASE_URL }}
+        run: |
+          ARGS=""
+          if [ -n "$API_URL" ]; then
+            ARGS="--dart-define=API_BASE_URL=$API_URL"
+          fi
+          flutter build apk --release $ARGS
+          flutter build appbundle --release $ARGS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trackit-android
+          path: |
+            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/bundle/release/app-release.aab
+
+  build-ios:
+    name: Build iOS (macOS Cloud Runner)
+    needs: analyze-and-test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.1'
+          channel: 'stable'
+          cache: true
+      - run: flutter pub get
+      - name: Build Unsigned iOS Release & Package IPA
+        env:
+          API_URL: ${{ inputs.api_base_url || vars.API_BASE_URL }}
+        run: |
+          ARGS=""
+          if [ -n "$API_URL" ]; then
+            ARGS="--dart-define=API_BASE_URL=$API_URL"
+          fi
+          flutter build ios --release --no-codesign $ARGS
+          mkdir -p build/ios/ipa Payload
+          cp -r build/ios/iphoneos/Runner.app Payload/
+          zip -r -y build/ios/ipa/TrackIT-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trackit-ios-unsigned
+          path: build/ios/ipa/TrackIT-unsigned.ipa

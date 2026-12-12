@@ -1,0 +1,258 @@
+import 'package:flutter/material.dart';
+
+import '../models/models.dart';
+import '../services/api_client.dart';
+import '../state/app_state.dart';
+import '../theme/app_theme.dart';
+import '../widgets/poster_image.dart';
+import '../widgets/rating_bar.dart';
+import '../widgets/where_to_watch_card.dart';
+
+class MovieDetailScreen extends StatefulWidget {
+  final int movieId;
+  const MovieDetailScreen({super.key, required this.movieId});
+
+  @override
+  State<MovieDetailScreen> createState() => _MovieDetailScreenState();
+}
+
+class _MovieDetailScreenState extends State<MovieDetailScreen> {
+  Movie? _movie;
+  MovieUserStatus? _status;
+  bool _loading = true;
+  bool _busy = false;
+  String? _error;
+  bool _loadedOnce = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_loadedOnce) {
+      _loadedOnce = true;
+      _loadInitial();
+    }
+  }
+
+  Future<void> _loadInitial() async {
+    final app = AppStateScope.of(context);
+    try {
+      final movieFut = app.api.getMovie(widget.movieId);
+      final statusFut = app.user != null
+          ? app.api.getMovieStatus(widget.movieId).catchError((_) => const MovieUserStatus(watched: false, plays: 0))
+          : Future<MovieUserStatus?>.value(null);
+      final results = await Future.wait([movieFut, statusFut]);
+      if (!mounted) return;
+      setState(() {
+        _movie = results[0] as Movie;
+        _status = results[1] as MovieUserStatus?;
+        _loading = false;
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = e.toString();
+          _loading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _refreshStatus() async {
+    final app = AppStateScope.of(context);
+    if (app.user == null) return;
+    final st = await app.api.getMovieStatus(widget.movieId);
+    if (mounted) setState(() => _status = st);
+  }
+
+  Future<void> _logWatch() async {
+    final app = AppStateScope.of(context);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await app.api.watchMovie(widget.movieId);
+      await _refreshStatus();
+    } on ApiException catch (e) {
+      setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _toggleWatchlist() async {
+    if (_movie == null) return;
+    final app = AppStateScope.of(context);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      if (_status?.watchlistId != null) {
+        await app.api.removeFromWatchlist(_status!.watchlistId!);
+      } else {
+        await app.api.addToWatchlist(itemType: 'movie', itemId: _movie!.id);
+      }
+      await _refreshStatus();
+    } on ApiException catch (e) {
+      setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppStateScope.of(context);
+    final movie = _movie;
+
+    return Scaffold(
+      appBar: AppBar(title: Text(movie?.title ?? 'Movie')),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : movie == null
+              ? Center(child: Text(_error ?? 'Movie not found.'))
+              : RefreshIndicator(
+                  onRefresh: _refreshStatus,
+                  child: ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                PosterImage(
+                                  path: movie.posterPath,
+                                  width: 112,
+                                  height: 168,
+                                  size: 'w500',
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        movie.title,
+                                        style: const TextStyle(
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Wrap(
+                                        spacing: 8,
+                                        runSpacing: 6,
+                                        children: [
+                                          if (movie.year != null)
+                                            Chip(
+                                              label: Text('${movie.year}', style: const TextStyle(fontSize: 11)),
+                                              visualDensity: VisualDensity.compact,
+                                            ),
+                                          if (movie.runtime != null)
+                                            Chip(
+                                              label: Text('${movie.runtime}m', style: const TextStyle(fontSize: 11)),
+                                              visualDensity: VisualDensity.compact,
+                                            ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        'TMDB: ${movie.tmdbId}${movie.imdbId != null ? ' · ${movie.imdbId}' : ''}',
+                                        style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                                      ),
+                                      if (movie.releaseDate != null)
+                                        Text(
+                                          'Released: ${movie.releaseDate}',
+                                          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (movie.overview.isNotEmpty) ...[
+                              const SizedBox(height: 14),
+                              Text(
+                                movie.overview,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: AppColors.textSecondary,
+                                  height: 1.5,
+                                ),
+                              ),
+                            ],
+                            if (_error != null) ...[
+                              const SizedBox(height: 12),
+                              Text(_error!, style: const TextStyle(fontSize: 12, color: AppColors.roseLight)),
+                            ],
+                            if (app.user != null) ...[
+                              const Divider(height: 24),
+                              Wrap(
+                                spacing: 10,
+                                runSpacing: 10,
+                                children: [
+                                  FilledButton.icon(
+                                    onPressed: _busy ? null : _logWatch,
+                                    icon: const Icon(Icons.check, size: 16),
+                                    label: Text(
+                                      (_status?.plays ?? 0) > 0
+                                          ? 'Watched (${_status!.plays}x) — Log Rewatch'
+                                          : 'Mark as Watched',
+                                    ),
+                                    style: FilledButton.styleFrom(backgroundColor: AppColors.emerald),
+                                  ),
+                                  OutlinedButton.icon(
+                                    onPressed: _busy ? null : _toggleWatchlist,
+                                    icon: Icon(
+                                      _status?.watchlistId != null
+                                          ? Icons.bookmark
+                                          : Icons.bookmark_border,
+                                      size: 16,
+                                      color: AppColors.cyanLight,
+                                    ),
+                                    label: Text(
+                                      _status?.watchlistId != null
+                                          ? 'Remove from Watchlist'
+                                          : 'Add to Watchlist',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 16),
+                              RatingBarWidget(
+                                itemType: 'movie',
+                                itemId: movie.id,
+                                currentRating: _status?.rating,
+                                onUpdated: (nextRating) {
+                                  setState(() {
+                                    _status = (_status ?? const MovieUserStatus(watched: false, plays: 0))
+                                        .copyWith(rating: nextRating, clearRating: nextRating == null);
+                                  });
+                                },
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      WhereToWatchCard(
+                        mediaType: 'movie',
+                        localId: movie.id,
+                        title: movie.title,
+                      ),
+                    ],
+                  ),
+                ),
+    );
+  }
+}

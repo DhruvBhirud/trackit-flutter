@@ -1,0 +1,476 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../models/models.dart';
+import '../services/api_client.dart';
+import '../state/app_state.dart';
+import '../theme/app_theme.dart';
+import '../widgets/confirm_dialog.dart';
+import '../widgets/discover_card.dart';
+import 'auth_screens.dart';
+import 'community_screen.dart';
+import 'dashboard_screen.dart';
+import 'discover_screen.dart';
+import 'more_screen.dart';
+import 'movie_detail_screen.dart';
+import 'movies_screen.dart';
+import 'public_profile_screen.dart';
+import 'show_detail_screen.dart';
+import 'watchlist_screen.dart';
+
+class MainShell extends StatefulWidget {
+  const MainShell({super.key});
+
+  @override
+  State<MainShell> createState() => _MainShellState();
+}
+
+class _MainShellState extends State<MainShell> {
+  int _index = 0;
+  String? _discoverInitialQuery;
+  int _discoverKeyNonce = 0;
+
+  void _openDiscoverWithQuery(String query) {
+    setState(() {
+      _discoverInitialQuery = query;
+      _discoverKeyNonce++;
+      _index = 2;
+    });
+  }
+
+  void _openUniversalSearch() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.background,
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.88,
+        minChildSize: 0.5,
+        maxChildSize: 0.96,
+        builder: (_, scrollCtrl) => _UniversalSearchSheet(
+          scrollController: scrollCtrl,
+          onOpenDiscover: (query) {
+            Navigator.of(ctx).pop();
+            _openDiscoverWithQuery(query);
+          },
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppStateScope.of(context);
+    final badge = app.badgeTotal;
+
+    return Scaffold(
+      appBar: AppBar(
+        titleSpacing: 16,
+        title: Row(
+          children: [
+            Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [AppColors.indigo, AppColors.cyan],
+                ),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(Icons.play_arrow_rounded, size: 18, color: Colors.white),
+            ),
+            const SizedBox(width: 8),
+            const Text('TrackIT'),
+          ],
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.search),
+            tooltip: 'Quick Search',
+            onPressed: _openUniversalSearch,
+          ),
+          IconButton(
+            tooltip: 'Community & Notifications',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => CommunityScreen(
+                  initialTabIndex: badge > 0 ? 2 : 0,
+                ),
+              ),
+            ),
+            icon: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                const Icon(Icons.notifications_outlined),
+                if (badge > 0)
+                  Positioned(
+                    right: -4,
+                    top: -4,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                      decoration: BoxDecoration(
+                        color: AppColors.rose,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        badge > 99 ? '99+' : '$badge',
+                        style: const TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: app.isLoggedIn ? 'My Profile' : 'Sign In',
+            onPressed: () {
+              if (app.user != null) {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => PublicProfileScreen(username: app.user!.username),
+                  ),
+                );
+              } else {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const LoginScreen()),
+                );
+              }
+            },
+            icon: app.user != null
+                ? CircleAvatar(
+                    radius: 13,
+                    backgroundColor: AppColors.indigo.withValues(alpha: 0.25),
+                    child: Text(
+                      (app.user!.displayName.isNotEmpty
+                              ? app.user!.displayName
+                              : app.user!.username)[0]
+                          .toUpperCase(),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.indigoLight,
+                      ),
+                    ),
+                  )
+                : const Icon(Icons.person_outline),
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
+      body: IndexedStack(
+        index: _index,
+        children: [
+          DashboardScreen(onSwitchTab: (i) => setState(() => _index = i)),
+          MoviesScreen(onSwitchTab: (i) => setState(() => _index = i)),
+          DiscoverScreen(
+            key: ValueKey('discover-$_discoverKeyNonce'),
+            initialQuery: _discoverInitialQuery,
+          ),
+          const WatchlistScreen(),
+          const MoreScreen(),
+        ],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _index,
+        onDestinationSelected: (i) => setState(() => _index = i),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.tv_outlined),
+            selectedIcon: Icon(Icons.tv),
+            label: 'Shows',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.movie_outlined),
+            selectedIcon: Icon(Icons.movie),
+            label: 'Movies',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.explore_outlined),
+            selectedIcon: Icon(Icons.explore),
+            label: 'Discover',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.bookmark_outline),
+            selectedIcon: Icon(Icons.bookmark),
+            label: 'Watchlist',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.menu),
+            selectedIcon: Icon(Icons.menu_open),
+            label: 'More',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _UniversalSearchSheet extends StatefulWidget {
+  final ScrollController scrollController;
+  final ValueChanged<String> onOpenDiscover;
+
+  const _UniversalSearchSheet({
+    required this.scrollController,
+    required this.onOpenDiscover,
+  });
+
+  @override
+  State<_UniversalSearchSheet> createState() => _UniversalSearchSheetState();
+}
+
+class _UniversalSearchSheetState extends State<_UniversalSearchSheet> {
+  final TextEditingController _ctrl = TextEditingController();
+  Timer? _debounce;
+  List<SearchResult> _results = const [];
+  bool _loading = false;
+  String? _error;
+
+  final BusyTracker<String> _importingKeys = BusyTracker<String>();
+  final BusyTracker<String> _markingKeys = BusyTracker<String>();
+  final BusyTracker<String> _watchlistKeys = BusyTracker<String>();
+  final Set<String> _watchedKeys = <String>{};
+
+  String _key(SearchResult r) => '${r.mediaType}-${r.tmdbId}';
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _onChanged(String val) {
+    _debounce?.cancel();
+    if (val.trim().length < 2) {
+      setState(() {
+        _results = const [];
+        _error = null;
+      });
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 350), _runSearch);
+  }
+
+  Future<void> _runSearch() async {
+    final q = _ctrl.text.trim();
+    if (q.length < 2) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final res = await AppStateScope.of(context).api.searchCatalog(q: q, limit: 12);
+      if (mounted) {
+        setState(() {
+          _results = res.items;
+          _loading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = ApiException.readable(e);
+          _loading = false;
+        });
+      }
+    }
+  }
+
+  bool _requireLogin() {
+    if (AppStateScope.of(context).isLoggedIn) return true;
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginScreen()));
+    return false;
+  }
+
+  Future<void> _import(SearchResult item) async {
+    final k = _key(item);
+    if (_importingKeys.has(k) || !_requireLogin()) return;
+    setState(() => _importingKeys.add(k));
+    try {
+      final api = AppStateScope.of(context).api;
+      final localId = item.mediaType == 'tv'
+          ? (await api.importShow(item.tmdbId)).id
+          : (await api.importMovie(item.tmdbId)).id;
+      if (mounted) {
+        setState(() {
+          _results = _results
+              .map((r) => _key(r) == k ? r.copyWith(localId: localId) : r)
+              .toList();
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(ApiException.readable(e)), backgroundColor: AppColors.rose),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _importingKeys.remove(k));
+    }
+  }
+
+  Future<void> _mark(SearchResult item) async {
+    final k = _key(item);
+    if (_markingKeys.has(k) || !_requireLogin()) return;
+    if (item.mediaType == 'tv') {
+      final ok = await showConfirmDialog(
+        context,
+        title: 'Mark Entire Show Watched?',
+        description: 'Import "${item.title}" if needed and mark all aired episodes watched?',
+        confirmLabel: 'Mark All Watched',
+      );
+      if (!ok || !mounted) return;
+    }
+    setState(() => _markingKeys.add(k));
+    try {
+      final api = AppStateScope.of(context).api;
+      int? localId = item.localId;
+      localId ??= item.mediaType == 'tv'
+          ? (await api.importShow(item.tmdbId)).id
+          : (await api.importMovie(item.tmdbId)).id;
+      if (item.mediaType == 'tv') {
+        await api.watchShow(localId);
+      } else {
+        await api.watchMovie(localId);
+      }
+      if (mounted) {
+        setState(() {
+          _watchedKeys.add(k);
+          _results = _results
+              .map((r) => _key(r) == k ? r.copyWith(localId: localId) : r)
+              .toList();
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(ApiException.readable(e)), backgroundColor: AppColors.rose),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _markingKeys.remove(k));
+    }
+  }
+
+  Future<void> _toggleWatchlist(SearchResult item) async {
+    final k = _key(item);
+    if (_watchlistKeys.has(k) || !_requireLogin()) return;
+    setState(() => _watchlistKeys.add(k));
+    try {
+      final res = await AppStateScope.of(context).api.toggleDiscoverWatchlist(item);
+      if (mounted) {
+        setState(() {
+          _results = _results.map((r) {
+            if (_key(r) != k) return r;
+            return r.copyWith(
+              localId: res.localId,
+              watchlistId: res.watchlistId,
+              clearWatchlist: res.watchlistId == null,
+            );
+          }).toList();
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _watchlistKeys.remove(k));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: Column(
+        children: [
+          const SizedBox(height: 10),
+          Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: AppColors.borderStrong,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _ctrl,
+                    autofocus: true,
+                    decoration: const InputDecoration(
+                      hintText: 'Search shows, movies, holiday, horror...',
+                      prefixIcon: Icon(Icons.search, size: 20),
+                    ),
+                    onChanged: _onChanged,
+                    onSubmitted: (_) => _runSearch(),
+                  ),
+                ),
+                if (_ctrl.text.trim().isNotEmpty) ...[
+                  const SizedBox(width: 8),
+                  TextButton(
+                    onPressed: () => widget.onOpenDiscover(_ctrl.text.trim()),
+                    child: const Text('Discover'),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          Expanded(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : _error != null
+                    ? Center(child: Text(_error!, style: const TextStyle(color: AppColors.roseLight)))
+                    : _results.isEmpty
+                        ? const Center(
+                            child: Text(
+                              'Type at least 2 characters to search TMDB.',
+                              style: TextStyle(color: AppColors.textSecondary),
+                            ),
+                          )
+                        : ListView.builder(
+                            controller: widget.scrollController,
+                            padding: const EdgeInsets.all(16),
+                            itemCount: _results.length,
+                            itemBuilder: (_, i) {
+                              final item = _results[i];
+                              final k = _key(item);
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: DiscoverCard(
+                                  item: item,
+                                  showTypeBadge: true,
+                                  importing: _importingKeys.has(k),
+                                  marking: _markingKeys.has(k),
+                                  watched: _watchedKeys.contains(k),
+                                  watchlistBusy: _watchlistKeys.has(k),
+                                  onImport: () => _import(item),
+                                  onMarkShortcut: () => _mark(item),
+                                  onToggleWatchlist: () => _toggleWatchlist(item),
+                                  onViewDetail: item.localId == null
+                                      ? null
+                                      : () {
+                                          Navigator.of(context).push(
+                                            MaterialPageRoute(
+                                              builder: (_) => item.mediaType == 'tv'
+                                                  ? ShowDetailScreen(showId: item.localId!)
+                                                  : MovieDetailScreen(movieId: item.localId!),
+                                            ),
+                                          );
+                                        },
+                                ),
+                              );
+                            },
+                          ),
+          ),
+        ],
+      ),
+    );
+  }
+}

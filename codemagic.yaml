@@ -1,0 +1,97 @@
+workflows:
+  ios-unsigned:
+    name: TrackIT iOS (Unsigned Cloud Build)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: 3.44.1
+      xcode: latest
+      cocoapods: default
+      vars:
+        # Optional: override in Codemagic UI with your deployed backend URL
+        API_BASE_URL: ""
+    scripts:
+      - name: Get Flutter packages
+        script: flutter pub get
+      - name: Run static analysis & tests
+        script: |
+          flutter analyze
+          flutter test
+      - name: Build unsigned iOS app & IPA
+        script: |
+          DART_DEFINE_ARG=""
+          if [ -n "$API_BASE_URL" ]; then
+            DART_DEFINE_ARG="--dart-define=API_BASE_URL=$API_BASE_URL"
+          fi
+          flutter build ios --release --no-codesign $DART_DEFINE_ARG
+          mkdir -p build/ios/ipa Payload
+          cp -r build/ios/iphoneos/Runner.app Payload/
+          zip -r -y build/ios/ipa/TrackIT-unsigned.ipa Payload
+    artifacts:
+      - build/ios/ipa/TrackIT-unsigned.ipa
+      - build/ios/iphoneos/Runner.app
+
+  ios-appstore:
+    name: TrackIT iOS (App Store / TestFlight)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: TrackIT App Store Connect
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.trackit.trackitFlutter
+      flutter: 3.44.1
+      xcode: latest
+      cocoapods: default
+      vars:
+        API_BASE_URL: ""
+    scripts:
+      - name: Set up code signing settings on Xcode project
+        script: xcode-project use-profiles
+      - name: Get Flutter packages
+        script: flutter pub get
+      - name: Build signed IPA
+        script: |
+          DART_DEFINE_ARG=""
+          if [ -n "$API_BASE_URL" ]; then
+            DART_DEFINE_ARG="--dart-define=API_BASE_URL=$API_BASE_URL"
+          fi
+          flutter build ipa --release \
+            $DART_DEFINE_ARG \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+
+  android-release:
+    name: TrackIT Android Release (APK & AAB)
+    instance_type: linux_x2
+    max_build_duration: 45
+    environment:
+      flutter: 3.44.1
+      java: 17
+      vars:
+        API_BASE_URL: ""
+    scripts:
+      - name: Get Flutter packages
+        script: flutter pub get
+      - name: Run static analysis & tests
+        script: |
+          flutter analyze
+          flutter test
+      - name: Build Android APK & AAB
+        script: |
+          DART_DEFINE_ARG=""
+          if [ -n "$API_BASE_URL" ]; then
+            DART_DEFINE_ARG="--dart-define=API_BASE_URL=$API_BASE_URL"
+          fi
+          flutter build apk --release $DART_DEFINE_ARG
+          flutter build appbundle --release $DART_DEFINE_ARG
+    artifacts:
+      - build/app/outputs/flutter-apk/*.apk
+      - build/app/outputs/bundle/release/*.aab
