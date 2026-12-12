@@ -114,9 +114,11 @@ class _BackupSettingsScreenState extends State<BackupSettingsScreen> {
       final ts = DateTime.now().toIso8601String().replaceAll(':', '-').split('.').first;
       final file = File('${dir.path}/trackit-backup-$ts.json');
       await file.writeAsBytes(bytes, flush: true);
-      await Share.shareXFiles(
-        [XFile(file.path, mimeType: 'application/json')],
-        subject: 'TrackIT Backup JSON',
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path, mimeType: 'application/json')],
+          subject: 'TrackIT Backup JSON',
+        ),
       );
     } catch (e) {
       _showSnack(ApiException.readable(e), error: true);
@@ -127,20 +129,18 @@ class _BackupSettingsScreenState extends State<BackupSettingsScreen> {
 
   Future<void> _importTvTime() async {
     if (_importingTvTime) return;
-    final picked = await FilePicker.platform.pickFiles(
-      allowMultiple: true,
-      withData: true,
+    final picked = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['csv', 'zip'],
     );
-    if (picked == null || picked.files.isEmpty || !mounted) return;
+    if (picked.isEmpty || !mounted) return;
 
     setState(() => _importingTvTime = true);
     try {
       final files = <({String name, Uint8List bytes})>[];
-      for (final f in picked.files) {
-        final bytes = f.bytes ?? (f.path != null ? await File(f.path!).readAsBytes() : null);
-        if (bytes != null) {
+      for (final f in picked) {
+        final bytes = await f.readAsBytes();
+        if (bytes.isNotEmpty) {
           files.add((name: f.name, bytes: bytes));
         }
       }
@@ -164,16 +164,13 @@ class _BackupSettingsScreenState extends State<BackupSettingsScreen> {
 
   Future<void> _restoreJson() async {
     if (_restoringJson) return;
-    final picked = await FilePicker.platform.pickFiles(
-      allowMultiple: false,
-      withData: true,
+    final f = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: const ['json'],
     );
-    if (picked == null || picked.files.isEmpty || !mounted) return;
-    final f = picked.files.first;
-    final bytes = f.bytes ?? (f.path != null ? await File(f.path!).readAsBytes() : null);
-    if (bytes == null) {
+    if (f == null || !mounted) return;
+    final bytes = await f.readAsBytes();
+    if (bytes.isEmpty) {
       _showSnack('Could not read JSON file.', error: true);
       return;
     }
