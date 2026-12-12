@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/api_client.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/server_url_dialog.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -142,6 +143,22 @@ class _LoginScreenState extends State<LoginScreen> {
                     if (ok == true && mounted) nav.pop(true);
                   },
                   child: const Text('New to TrackIT? Create an account'),
+                ),
+                const SizedBox(height: 6),
+                Builder(
+                  builder: (ctx) {
+                    final app = AppStateScope.of(ctx);
+                    return TextButton.icon(
+                      onPressed: () => showServerUrlDialog(ctx, app),
+                      icon: const Icon(Icons.dns_outlined, size: 15, color: AppColors.textMuted),
+                      label: Text(
+                        'Server: ${app.apiBaseUrl}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                      ),
+                    );
+                  },
                 ),
               ],
             ),

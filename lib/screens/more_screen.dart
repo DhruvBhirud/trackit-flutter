@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/confirm_dialog.dart';
+import '../widgets/server_url_dialog.dart';
 import 'activate_device_screen.dart';
 import 'auth_screens.dart';
 import 'community_screen.dart';
@@ -14,43 +15,6 @@ import 'stats_screen.dart';
 
 class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key});
-
-  Future<void> _editServerUrl(BuildContext context, AppState app) async {
-    final ctrl = TextEditingController(text: app.apiBaseUrl);
-    final saved = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Server API URL'),
-        content: TextField(
-          controller: ctrl,
-          keyboardType: TextInputType.url,
-          decoration: const InputDecoration(
-            labelText: 'Backend Base URL',
-            hintText: 'http://192.168.1.50:8000',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
-    );
-    ctrl.dispose();
-    if (saved != null && saved.isNotEmpty) {
-      await app.setServerUrl(saved);
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('API URL updated to ${app.apiBaseUrl}')),
-        );
-      }
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -246,7 +210,7 @@ class MoreScreen extends StatelessWidget {
           icon: Icons.dns_outlined,
           title: 'Backend Server URL',
           subtitle: app.apiBaseUrl,
-          onTap: () => _editServerUrl(context, app),
+          onTap: () => showServerUrlDialog(context, app),
         ),
         if (user != null) ...[
           const SizedBox(height: 16),

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Coordinates map TrackIT icon.svg (512x512) into 108dp safe zone (scale ~0.165, centered) -->
+    <group
+        android:translateX="11.76"
+        android:translateY="11.76"
+        android:scaleX="0.165"
+        android:scaleY="0.165">
+        <path
+            android:pathData="M184,136 L256,196 L328,136"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="26" />
+        <path
+            android:pathData="M160,196 H352 A28,28 0 0,1 380,224 V344 A28,28 0 0,1 352,372 H160 A28,28 0 0,1 132,344 V224 A28,28 0 0,1 160,196 Z"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="26" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M232,246 L302,284 L232,322 Z" />
+    </group>
+</vector>

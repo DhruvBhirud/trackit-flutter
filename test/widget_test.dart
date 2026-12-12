@@ -10,6 +10,10 @@ import 'package:trackit_flutter/widgets/discover_card.dart';
 
 void main() {
   group('AppConfig & formatting', () {
+    test('defaultApiBaseUrl points to production backend by default', () {
+      expect(AppConfig.defaultApiBaseUrl, 'https://trackit-backend-v2.vercel.app');
+    });
+
     test('normalizeBaseUrl strips trailing slashes', () {
       expect(
         AppConfig.normalizeBaseUrl('https://api.trackit.example/// '),
@@ -135,12 +139,16 @@ void main() {
         ),
       );
 
+      expect(find.text('Server: https://trackit-backend-v2.vercel.app'), findsOneWidget);
+
       await tester.tap(find.widgetWithText(FilledButton, 'Sign In'));
       await tester.pump();
       expect(find.text('Please enter your username or email.'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField).at(0), 'demo');
       await tester.enterText(find.byType(TextField).at(1), ' secret ');
+      expect(find.text('Server: https://trackit-backend-v2.vercel.app'), findsOneWidget);
+
       await tester.tap(find.widgetWithText(FilledButton, 'Sign In'));
       await tester.pump();
       expect(find.text('Password cannot start or end with spaces.'), findsOneWidget);

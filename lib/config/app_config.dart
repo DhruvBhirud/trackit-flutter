@@ -1,7 +1,8 @@
-import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 
 class AppConfig {
+  static const String _fallbackApiBaseUrl = 'https://trackit-backend-v2.vercel.app';
+
   static const String _envApiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: '',
@@ -11,10 +12,7 @@ class AppConfig {
     if (_envApiBaseUrl.trim().isNotEmpty) {
       return normalizeBaseUrl(_envApiBaseUrl);
     }
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:8000';
-    }
-    return 'http://localhost:8000';
+    return _fallbackApiBaseUrl;
   }
 
   static String normalizeBaseUrl(String raw) {

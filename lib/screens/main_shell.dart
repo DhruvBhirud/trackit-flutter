@@ -70,16 +70,10 @@ class _MainShellState extends State<MainShell> {
         titleSpacing: 16,
         title: Row(
           children: [
-            Container(
+            SizedBox(
               width: 28,
               height: 28,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [AppColors.indigo, AppColors.cyan],
-                ),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Icon(Icons.play_arrow_rounded, size: 18, color: Colors.white),
+              child: CustomPaint(painter: _TrackItLogoPainter()),
             ),
             const SizedBox(width: 8),
             const Text('TrackIT'),
@@ -473,4 +467,53 @@ class _UniversalSearchSheetState extends State<_UniversalSearchSheet> {
       ),
     );
   }
+}
+
+class _TrackItLogoPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width / 512.0;
+    final bgRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(24 * s, 24 * s, 464 * s, 464 * s),
+      Radius.circular(108 * s),
+    );
+    final bgPaint = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF4F46E5), Color(0xFF4338CA)],
+      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
+    canvas.drawRRect(bgRect, bgPaint);
+
+    final strokePaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 26 * s
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final antenna = Path()
+      ..moveTo(184 * s, 136 * s)
+      ..lineTo(256 * s, 196 * s)
+      ..lineTo(328 * s, 136 * s);
+    canvas.drawPath(antenna, strokePaint);
+
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(132 * s, 196 * s, 248 * s, 176 * s),
+        Radius.circular(28 * s),
+      ),
+      strokePaint,
+    );
+
+    final play = Path()
+      ..moveTo(232 * s, 246 * s)
+      ..lineTo(302 * s, 284 * s)
+      ..lineTo(232 * s, 322 * s)
+      ..close();
+    canvas.drawPath(play, Paint()..color = Colors.white);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
