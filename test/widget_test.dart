@@ -381,7 +381,7 @@ void main() {
       );
     });
 
-    testWidgets('LiquidSwipeBackPageTransitionsBuilder pops pushed route on expanded edge swipe',
+    testWidgets('LiquidSwipeBackPageTransitionsBuilder supports Instagram-style swipe-back anywhere',
         (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -392,8 +392,11 @@ void main() {
                 child: ElevatedButton(
                   onPressed: () => Navigator.of(ctx).push(
                     MaterialPageRoute(
-                      builder: (_) => const Scaffold(
-                        body: Center(child: Text('Detail Page')),
+                      builder: (_) => Scaffold(
+                        body: ListView.builder(
+                          itemCount: 30,
+                          itemBuilder: (_, idx) => ListTile(title: Text('Row $idx')),
+                        ),
                       ),
                     ),
                   ),
@@ -407,12 +410,21 @@ void main() {
 
       await tester.tap(find.text('Open Detail'));
       await tester.pumpAndSettle();
-      expect(find.text('Detail Page'), findsOneWidget);
+      expect(find.text('Row 0'), findsOneWidget);
 
-      // Start swipe at x=40 (outside Cupertino's 20px strip, inside our 64px zone).
-      await tester.dragFrom(const Offset(40, 300), const Offset(450, 0));
+      // Leftward drag in center should NOT pop.
+      await tester.dragFrom(const Offset(300, 300), const Offset(-200, 0));
       await tester.pumpAndSettle();
-      expect(find.text('Detail Page'), findsNothing);
+      expect(find.text('Row 0'), findsOneWidget);
+
+      // Vertical scroll on ListView should scroll cleanly and NOT pop.
+      await tester.dragFrom(const Offset(250, 400), const Offset(0, -180));
+      await tester.pumpAndSettle();
+      expect(find.text('Open Detail'), findsNothing);
+
+      // Instagram-style rightward swipe anywhere on screen (e.g. x=250) pops back cleanly.
+      await tester.dragFrom(const Offset(250, 300), const Offset(350, 0));
+      await tester.pumpAndSettle();
       expect(find.text('Open Detail'), findsOneWidget);
     });
 

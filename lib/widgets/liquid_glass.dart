@@ -481,14 +481,15 @@ class LiquidGlassDock extends StatelessWidget {
 }
 
 /// iOS-style Liquid Glass route transition with rounded superellipse page clipping
-/// and an expanded swipe-back edge zone (`edgeWidth`, default `64px`) so edge-swipe
-/// back navigation works reliably past Android's system gesture strip as well as on iOS.
+/// and an interactive Instagram-style swipe-back gesture across the screen
+/// (`edgeWidth`, default `double.infinity`) so swiping right anywhere on a
+/// pushed page slides it back cleanly on both Android and iOS.
 class LiquidSwipeBackPageTransitionsBuilder extends PageTransitionsBuilder {
   final double edgeWidth;
   final double? transitionCornerRadius;
 
   const LiquidSwipeBackPageTransitionsBuilder({
-    this.edgeWidth = 64.0,
+    this.edgeWidth = double.infinity,
     this.transitionCornerRadius,
   });
 
@@ -512,33 +513,71 @@ class LiquidSwipeBackPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    final transitioned = _glassTransition.buildTransitions<T>(
-      route,
-      context,
-      animation,
-      secondaryAnimation,
-      child,
-    );
-    if (route.fullscreenDialog || edgeWidth <= 20.0) {
-      return transitioned;
+    Widget buildSlide(Widget pageChild) {
+      return _glassTransition.buildTransitions<T>(
+        route,
+        context,
+        animation,
+        secondaryAnimation,
+        pageChild,
+      );
     }
 
-    return _WideEdgeSwipeBackDetector<T>(
+    if (route.fullscreenDialog || edgeWidth <= 0.0) {
+      return buildSlide(child);
+    }
+
+    final nav = route.navigator;
+    final slide = nav != null
+        ? ValueListenableBuilder<bool>(
+            valueListenable: nav.userGestureInProgressNotifier,
+            child: child,
+            builder: (context, _, preservedChild) => buildSlide(preservedChild!),
+          )
+        : buildSlide(child);
+
+    return _FullscreenSwipeBackDetector<T>(
       route: route,
       animation: animation,
       edgeWidth: edgeWidth,
-      child: transitioned,
+      child: slide,
     );
   }
 }
 
-class _WideEdgeSwipeBackDetector<T> extends StatefulWidget {
+class _DirectionalSwipeBackRecognizer extends HorizontalDragGestureRecognizer {
+  final TextDirection Function() getDirection;
+
+  _DirectionalSwipeBackRecognizer({
+    required this.getDirection,
+    super.debugOwner,
+  });
+
+  @override
+  bool hasSufficientGlobalDistanceToAccept(
+    PointerDeviceKind pointerDeviceKind,
+    double? deviceTouchSlop,
+  ) {
+    final slop = computeHitSlop(pointerDeviceKind, gestureSettings);
+    final forwardDist = getDirection() == TextDirection.rtl
+        ? -globalDistanceMoved
+        : globalDistanceMoved;
+    if (forwardDist < -slop) {
+      // Moved in the wrong horizontal direction; release the pointer immediately.
+      resolve(GestureDisposition.rejected);
+      return false;
+    }
+    return forwardDist > slop;
+  }
+}
+
+class _FullscreenSwipeBackDetector<T> extends StatefulWidget {
   final PageRoute<T> route;
   final Animation<double> animation;
   final double edgeWidth;
   final Widget child;
 
-  const _WideEdgeSwipeBackDetector({
+  const _FullscreenSwipeBackDetector({
     required this.route,
     required this.animation,
     required this.edgeWidth,
@@ -546,27 +585,37 @@ class _WideEdgeSwipeBackDetector<T> extends StatefulWidget {
   });
 
   @override
-  State<_WideEdgeSwipeBackDetector<T>> createState() =>
-      _WideEdgeSwipeBackDetectorState<T>();
+  State<_FullscreenSwipeBackDetector<T>> createState() =>
+      _FullscreenSwipeBackDetectorState<T>();
 }
 
-class _WideEdgeSwipeBackDetectorState<T>
-    extends State<_WideEdgeSwipeBackDetector<T>> {
+class _FullscreenSwipeBackDetectorState<T>
+    extends State<_FullscreenSwipeBackDetector<T>> {
   static const double _kCupertinoEdgeWidth = 20.0;
-  static const double _kMinFlingVelocity = 350.0;
+  static const double _kMinFlingVelocity = 300.0;
+  static const double _kPopProgressThreshold = 0.65;
 
-  late final HorizontalDragGestureRecognizer _recognizer;
+  late final _DirectionalSwipeBackRecognizer _recognizer;
   bool _dragging = false;
   double _progress = 1.0;
 
   @override
   void initState() {
     super.initState();
-    _recognizer = HorizontalDragGestureRecognizer(debugOwner: this)
+    _recognizer = _DirectionalSwipeBackRecognizer(
+      getDirection: () => mounted ? Directionality.of(context) : TextDirection.ltr,
+      debugOwner: this,
+    )
       ..onStart = _handleDragStart
       ..onUpdate = _handleDragUpdate
       ..onEnd = _handleDragEnd
       ..onCancel = _handleDragCancel;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _recognizer.gestureSettings = MediaQuery.maybeGestureSettingsOf(context);
   }
 
   @override
@@ -588,16 +637,41 @@ class _WideEdgeSwipeBackDetectorState<T>
     return Directionality.of(context) == TextDirection.rtl ? -value : value;
   }
 
+  bool _isWithinStartZone(PointerDownEvent event) {
+    final width = context.size?.width ?? 0.0;
+    if (width <= 0) return false;
+    final padding = MediaQuery.paddingOf(context);
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final sidePadding = isRtl ? padding.right : padding.left;
+    final cupertinoZone = sidePadding > _kCupertinoEdgeWidth
+        ? sidePadding
+        : _kCupertinoEdgeWidth;
+    final offsetFromStart =
+        isRtl ? (width - event.localPosition.dx) : event.localPosition.dx;
+    // Let Cupertino's own inner edge detector handle [0..cupertinoZone] so both
+    // recognizers never contend for the exact same narrow edge pointer.
+    return offsetFromStart >= cupertinoZone &&
+        offsetFromStart <= widget.edgeWidth;
+  }
+
   void _handlePointerDown(PointerDownEvent event) {
     final nav = widget.route.navigator;
-    if (widget.route.popGestureEnabled &&
-        !(nav?.userGestureInProgress ?? false)) {
-      _recognizer.addPointer(event);
+    if (!widget.route.popGestureEnabled ||
+        (nav?.userGestureInProgress ?? false) ||
+        !_isWithinStartZone(event)) {
+      return;
     }
+    _recognizer.addPointer(event);
   }
 
   void _handleDragStart(DragStartDetails details) {
-    if (!mounted || !widget.route.isCurrent) return;
+    final nav = widget.route.navigator;
+    if (!mounted ||
+        !widget.route.isCurrent ||
+        !widget.route.popGestureEnabled ||
+        (nav?.userGestureInProgress ?? false)) {
+      return;
+    }
     _dragging = true;
     _progress = 1.0;
     widget.route.handleStartBackGesture(progress: 1.0);
@@ -617,7 +691,7 @@ class _WideEdgeSwipeBackDetectorState<T>
     _dragging = false;
     final velocity = _toLogical(details.velocity.pixelsPerSecond.dx);
     final shouldPop = velocity >= _kMinFlingVelocity ||
-        (velocity > -_kMinFlingVelocity && _progress < 0.5);
+        (velocity > -_kMinFlingVelocity && _progress < _kPopProgressThreshold);
     _finishDrag(shouldPop);
   }
 
@@ -657,31 +731,10 @@ class _WideEdgeSwipeBackDetectorState<T>
 
   @override
   Widget build(BuildContext context) {
-    final padding = MediaQuery.paddingOf(context);
-    final sidePadding = Directionality.of(context) == TextDirection.rtl
-        ? padding.right
-        : padding.left;
-    final innerStart = sidePadding > _kCupertinoEdgeWidth
-        ? sidePadding
-        : _kCupertinoEdgeWidth;
-    final extraWidth = (widget.edgeWidth - innerStart).clamp(0.0, double.infinity);
-
-    return Stack(
-      fit: StackFit.passthrough,
-      children: [
-        widget.child,
-        if (extraWidth > 0)
-          PositionedDirectional(
-            start: innerStart,
-            width: extraWidth,
-            top: 0,
-            bottom: 0,
-            child: Listener(
-              onPointerDown: _handlePointerDown,
-              behavior: HitTestBehavior.translucent,
-            ),
-          ),
-      ],
+    return Listener(
+      onPointerDown: _handlePointerDown,
+      behavior: HitTestBehavior.translucent,
+      child: widget.child,
     );
   }
 }
