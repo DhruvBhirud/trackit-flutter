@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -367,16 +366,51 @@ void main() {
   });
 
   group('Liquid Glass & iOS gestures', () {
-    test('buildAppTheme enables Cupertino edge swipe-back transitions across platforms', () {
+    test('buildAppTheme enables LiquidSwipeBack edge transitions across platforms', () {
       final theme = buildAppTheme();
       expect(
         theme.pageTransitionsTheme.builders[TargetPlatform.android],
-        isA<CupertinoPageTransitionsBuilder>(),
+        isA<LiquidSwipeBackPageTransitionsBuilder>(),
       );
       expect(
         theme.pageTransitionsTheme.builders[TargetPlatform.iOS],
-        isA<CupertinoPageTransitionsBuilder>(),
+        isA<LiquidSwipeBackPageTransitionsBuilder>(),
       );
+    });
+
+    testWidgets('LiquidSwipeBackPageTransitionsBuilder pops pushed route on expanded edge swipe',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(),
+          home: Builder(
+            builder: (ctx) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(ctx).push(
+                    MaterialPageRoute(
+                      builder: (_) => const Scaffold(
+                        body: Center(child: Text('Detail Page')),
+                      ),
+                    ),
+                  ),
+                  child: const Text('Open Detail'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open Detail'));
+      await tester.pumpAndSettle();
+      expect(find.text('Detail Page'), findsOneWidget);
+
+      // Start swipe at x=40 (outside Cupertino's 20px strip, inside our 64px zone).
+      await tester.dragFrom(const Offset(40, 300), const Offset(450, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('Detail Page'), findsNothing);
+      expect(find.text('Open Detail'), findsOneWidget);
     });
 
     testWidgets('LiquidGlassDock switches tabs on tap & horizontal bubble swipe with GlassTabBar',

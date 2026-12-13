@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -348,6 +349,212 @@ class LiquidGlassDock extends StatelessWidget {
     return GlassTheme(
       data: const GlassThemeData.ios27(brightness: Brightness.dark),
       child: bar,
+    );
+  }
+}
+
+/// iOS-style Liquid Glass route transition with rounded superellipse page clipping
+/// and an expanded swipe-back edge zone (`edgeWidth`, default `64px`) so edge-swipe
+/// back navigation works reliably past Android's system gesture strip as well as on iOS.
+class LiquidSwipeBackPageTransitionsBuilder extends PageTransitionsBuilder {
+  final double edgeWidth;
+  final double? transitionCornerRadius;
+
+  const LiquidSwipeBackPageTransitionsBuilder({
+    this.edgeWidth = 64.0,
+    this.transitionCornerRadius,
+  });
+
+  GlassPageTransitionsBuilder get _glassTransition =>
+      GlassPageTransitionsBuilder(
+        transitionCornerRadius: transitionCornerRadius,
+      );
+
+  @override
+  Duration get transitionDuration => _glassTransition.transitionDuration;
+
+  @override
+  DelegatedTransitionBuilder? get delegatedTransition =>
+      _glassTransition.delegatedTransition;
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final transitioned = _glassTransition.buildTransitions<T>(
+      route,
+      context,
+      animation,
+      secondaryAnimation,
+      child,
+    );
+    if (route.fullscreenDialog || edgeWidth <= 20.0) {
+      return transitioned;
+    }
+
+    return _WideEdgeSwipeBackDetector<T>(
+      route: route,
+      animation: animation,
+      edgeWidth: edgeWidth,
+      child: transitioned,
+    );
+  }
+}
+
+class _WideEdgeSwipeBackDetector<T> extends StatefulWidget {
+  final PageRoute<T> route;
+  final Animation<double> animation;
+  final double edgeWidth;
+  final Widget child;
+
+  const _WideEdgeSwipeBackDetector({
+    required this.route,
+    required this.animation,
+    required this.edgeWidth,
+    required this.child,
+  });
+
+  @override
+  State<_WideEdgeSwipeBackDetector<T>> createState() =>
+      _WideEdgeSwipeBackDetectorState<T>();
+}
+
+class _WideEdgeSwipeBackDetectorState<T>
+    extends State<_WideEdgeSwipeBackDetector<T>> {
+  static const double _kCupertinoEdgeWidth = 20.0;
+  static const double _kMinFlingVelocity = 350.0;
+
+  late final HorizontalDragGestureRecognizer _recognizer;
+  bool _dragging = false;
+  double _progress = 1.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _recognizer = HorizontalDragGestureRecognizer(debugOwner: this)
+      ..onStart = _handleDragStart
+      ..onUpdate = _handleDragUpdate
+      ..onEnd = _handleDragEnd
+      ..onCancel = _handleDragCancel;
+  }
+
+  @override
+  void dispose() {
+    _recognizer.dispose();
+    if (_dragging) {
+      _dragging = false;
+      final nav = widget.route.navigator;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (nav != null && nav.mounted && nav.userGestureInProgress) {
+          nav.didStopUserGesture();
+        }
+      });
+    }
+    super.dispose();
+  }
+
+  double _toLogical(double value) {
+    return Directionality.of(context) == TextDirection.rtl ? -value : value;
+  }
+
+  void _handlePointerDown(PointerDownEvent event) {
+    final nav = widget.route.navigator;
+    if (widget.route.popGestureEnabled &&
+        !(nav?.userGestureInProgress ?? false)) {
+      _recognizer.addPointer(event);
+    }
+  }
+
+  void _handleDragStart(DragStartDetails details) {
+    if (!mounted || !widget.route.isCurrent) return;
+    _dragging = true;
+    _progress = 1.0;
+    widget.route.handleStartBackGesture(progress: 1.0);
+  }
+
+  void _handleDragUpdate(DragUpdateDetails details) {
+    if (!mounted || !_dragging) return;
+    final width = context.size?.width ?? 0.0;
+    if (width <= 0) return;
+    final delta = _toLogical((details.primaryDelta ?? 0.0) / width);
+    _progress = (_progress - delta).clamp(0.0, 1.0);
+    widget.route.handleUpdateBackGestureProgress(progress: _progress);
+  }
+
+  void _handleDragEnd(DragEndDetails details) {
+    if (!mounted || !_dragging) return;
+    _dragging = false;
+    final velocity = _toLogical(details.velocity.pixelsPerSecond.dx);
+    final shouldPop = velocity >= _kMinFlingVelocity ||
+        (velocity > -_kMinFlingVelocity && _progress < 0.5);
+    _finishDrag(shouldPop);
+  }
+
+  void _handleDragCancel() {
+    if (!_dragging) return;
+    _dragging = false;
+    _finishDrag(false);
+  }
+
+  void _finishDrag(bool shouldPop) {
+    final nav = widget.route.navigator;
+    if (!shouldPop) {
+      widget.route.handleCancelBackGesture();
+      return;
+    }
+
+    if (widget.route.isCurrent) {
+      nav?.pop();
+    }
+    final anim = widget.animation;
+    if (anim.isAnimating) {
+      late final AnimationStatusListener statusListener;
+      statusListener = (AnimationStatus status) {
+        if (status == AnimationStatus.dismissed ||
+            status == AnimationStatus.completed) {
+          anim.removeStatusListener(statusListener);
+          if (nav != null && nav.mounted && nav.userGestureInProgress) {
+            nav.didStopUserGesture();
+          }
+        }
+      };
+      anim.addStatusListener(statusListener);
+    } else if (nav != null && nav.mounted && nav.userGestureInProgress) {
+      nav.didStopUserGesture();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final padding = MediaQuery.paddingOf(context);
+    final sidePadding = Directionality.of(context) == TextDirection.rtl
+        ? padding.right
+        : padding.left;
+    final innerStart = sidePadding > _kCupertinoEdgeWidth
+        ? sidePadding
+        : _kCupertinoEdgeWidth;
+    final extraWidth = (widget.edgeWidth - innerStart).clamp(0.0, double.infinity);
+
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        widget.child,
+        if (extraWidth > 0)
+          PositionedDirectional(
+            start: innerStart,
+            width: extraWidth,
+            top: 0,
+            bottom: 0,
+            child: Listener(
+              onPointerDown: _handlePointerDown,
+              behavior: HitTestBehavior.translucent,
+            ),
+          ),
+      ],
     );
   }
 }

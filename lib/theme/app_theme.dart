@@ -1,5 +1,6 @@
-import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
+
+import '../widgets/liquid_glass.dart';
 
 class AppColors {
   static const Color background = Color(0xFF090B10);
@@ -49,13 +50,13 @@ ThemeData buildAppTheme() {
       onSurface: AppColors.textPrimary,
       onError: Colors.white,
     ),
-    // Enable iPhone-style edge-swipe interactive back navigation on both iOS and Android.
+    // Enable iPhone-style Liquid Glass edge-swipe interactive back navigation on both iOS and Android.
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {
-        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.android: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.iOS: LiquidSwipeBackPageTransitionsBuilder(),
+        TargetPlatform.macOS: LiquidSwipeBackPageTransitionsBuilder(),
+        TargetPlatform.android: LiquidSwipeBackPageTransitionsBuilder(),
+        TargetPlatform.windows: LiquidSwipeBackPageTransitionsBuilder(),
       },
     ),
     appBarTheme: const AppBarTheme(
