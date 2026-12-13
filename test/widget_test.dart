@@ -964,4 +964,102 @@ void main() {
       ]);
     });
   });
+
+  group('Release Notifications & Settings API & Models', () {
+    test('User parses notification flags and ApiClient syncs releases & updates preferences',
+        () async {
+      final calls = <String>[];
+      final client = MockClient((request) async {
+        calls.add('${request.method} ${request.url.path}');
+        if (request.url.path == '/api/v1/community/notifications/sync-releases') {
+          return http.Response(
+            jsonEncode({'created': 2, 'unread_count': 2, 'pending_requests_count': 0}),
+            200,
+          );
+        }
+        if (request.url.path == '/api/v1/community/notifications') {
+          return http.Response(
+            jsonEncode({
+              'items': [
+                {
+                  'id': 91,
+                  'type': 'episode_aired',
+                  'is_read': false,
+                  'created_at': '2026-12-13T12:00:00Z',
+                  'release_date': '2026-12-13',
+                  'show': {
+                    'id': 42,
+                    'tmdb_id': 1399,
+                    'slug': 'the-signal',
+                    'name': 'The Signal',
+                    'overview': '',
+                    'poster_path': '/signal.jpg',
+                    'backdrop_path': '',
+                    'status': 'Returning Series',
+                    'total_episodes': 10,
+                  },
+                  'episode': {
+                    'id': 501,
+                    'season_number': 2,
+                    'episode_number': 4,
+                    'name': 'Deep Echo',
+                    'overview': '',
+                    'air_date': '2026-12-13',
+                    'still_path': '',
+                  },
+                },
+              ],
+              'total': 1,
+              'page': 1,
+              'limit': 15,
+              'pages': 1,
+              'has_next': false,
+              'has_prev': false,
+              'unread_count': 1,
+              'pending_requests_count': 0,
+            }),
+            200,
+          );
+        }
+        return http.Response(
+          jsonEncode({
+            'id': 1,
+            'username': 'alice',
+            'email': 'alice@example.com',
+            'display_name': 'Alice',
+            'timezone': 'UTC',
+            'date_format': 'mdy',
+            'is_private': false,
+            'notify_new_episodes': false,
+            'notify_movie_releases': true,
+            'has_custom_tmdb_api_key': false,
+            'tmdb_api_key_masked': null,
+            'created_at': '2026-01-01T00:00:00Z',
+          }),
+          200,
+        );
+      });
+
+      final api = TrackItApiClient(httpClient: client)
+        ..configure(baseUrl: 'https://api.example.com');
+
+      final synced = await api.syncReleaseNotifications();
+      expect(synced.unreadCount, 2);
+
+      final page = await api.getNotifications();
+      expect(page.items.single.type, 'episode_aired');
+      expect(page.items.single.show?.name, 'The Signal');
+      expect(page.items.single.episode?.episodeNumber, 4);
+
+      final updated = await api.updateMe(notifyNewEpisodes: false);
+      expect(updated.notifyNewEpisodes, isFalse);
+      expect(updated.notifyMovieReleases, isTrue);
+
+      expect(calls, [
+        'POST /api/v1/community/notifications/sync-releases',
+        'GET /api/v1/community/notifications',
+        'PATCH /api/v1/auth/me',
+      ]);
+    });
+  });
 }

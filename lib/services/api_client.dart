@@ -260,12 +260,16 @@ class TrackItApiClient {
   Future<User> updateMe({
     String? displayName,
     bool? isPrivate,
+    bool? notifyNewEpisodes,
+    bool? notifyMovieReleases,
     String? tmdbApiKey,
     bool setTmdbApiKey = false,
   }) async {
     final body = <String, dynamic>{};
     if (displayName != null) body['display_name'] = displayName;
     if (isPrivate != null) body['is_private'] = isPrivate;
+    if (notifyNewEpisodes != null) body['notify_new_episodes'] = notifyNewEpisodes;
+    if (notifyMovieReleases != null) body['notify_movie_releases'] = notifyMovieReleases;
     if (setTmdbApiKey) body['tmdb_api_key'] = tmdbApiKey;
     final data = await _request('PATCH', '/auth/me', body: body) as Map<String, dynamic>;
     return User.fromJson(data);
@@ -639,6 +643,12 @@ class TrackItApiClient {
 
   Future<UnreadCounts> markNotificationsRead() async {
     final data = await _request('POST', '/community/notifications/read') as Map<String, dynamic>;
+    return UnreadCounts.fromJson(data);
+  }
+
+  Future<UnreadCounts> syncReleaseNotifications() async {
+    final data = await _request('POST', '/community/notifications/sync-releases')
+        as Map<String, dynamic>;
     return UnreadCounts.fromJson(data);
   }
 

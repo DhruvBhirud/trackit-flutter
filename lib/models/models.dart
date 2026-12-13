@@ -12,6 +12,8 @@ class User {
   final String timezone;
   final String dateFormat;
   final bool isPrivate;
+  final bool notifyNewEpisodes;
+  final bool notifyMovieReleases;
   final bool hasCustomTmdbApiKey;
   final String? tmdbApiKeyMasked;
   final String createdAt;
@@ -24,6 +26,8 @@ class User {
     required this.timezone,
     required this.dateFormat,
     required this.isPrivate,
+    this.notifyNewEpisodes = true,
+    this.notifyMovieReleases = true,
     required this.hasCustomTmdbApiKey,
     this.tmdbApiKeyMasked,
     required this.createdAt,
@@ -37,6 +41,8 @@ class User {
         timezone: _asString(j['timezone'], fallback: 'UTC'),
         dateFormat: _asString(j['date_format'], fallback: 'mdy'),
         isPrivate: _asBool(j['is_private']),
+        notifyNewEpisodes: _asBool(j['notify_new_episodes'], fallback: true),
+        notifyMovieReleases: _asBool(j['notify_movie_releases'], fallback: true),
         hasCustomTmdbApiKey: _asBool(j['has_custom_tmdb_api_key']),
         tmdbApiKeyMasked: _asNullableString(j['tmdb_api_key_masked']),
         createdAt: _asString(j['created_at']),
@@ -50,6 +56,8 @@ class User {
         'timezone': timezone,
         'date_format': dateFormat,
         'is_private': isPrivate,
+        'notify_new_episodes': notifyNewEpisodes,
+        'notify_movie_releases': notifyMovieReleases,
         'has_custom_tmdb_api_key': hasCustomTmdbApiKey,
         'tmdb_api_key_masked': tmdbApiKeyMasked,
         'created_at': createdAt,
@@ -929,6 +937,10 @@ class CommunityNotification {
   final bool isRead;
   final String createdAt;
   final CommunityUserSummary? actor;
+  final ShowModel? show;
+  final Episode? episode;
+  final Movie? movie;
+  final String? releaseDate;
 
   const CommunityNotification({
     required this.id,
@@ -936,6 +948,10 @@ class CommunityNotification {
     required this.isRead,
     required this.createdAt,
     this.actor,
+    this.show,
+    this.episode,
+    this.movie,
+    this.releaseDate,
   });
 
   CommunityNotification copyWith({bool? isRead, CommunityUserSummary? actor}) =>
@@ -945,6 +961,10 @@ class CommunityNotification {
         isRead: isRead ?? this.isRead,
         createdAt: createdAt,
         actor: actor ?? this.actor,
+        show: show,
+        episode: episode,
+        movie: movie,
+        releaseDate: releaseDate,
       );
 
   factory CommunityNotification.fromJson(Map<String, dynamic> j) => CommunityNotification(
@@ -955,6 +975,16 @@ class CommunityNotification {
         actor: j['actor'] is Map<String, dynamic>
             ? CommunityUserSummary.fromJson(j['actor'] as Map<String, dynamic>)
             : null,
+        show: j['show'] is Map<String, dynamic>
+            ? ShowModel.fromJson(j['show'] as Map<String, dynamic>)
+            : null,
+        episode: j['episode'] is Map<String, dynamic>
+            ? Episode.fromJson(j['episode'] as Map<String, dynamic>)
+            : null,
+        movie: j['movie'] is Map<String, dynamic>
+            ? Movie.fromJson(j['movie'] as Map<String, dynamic>)
+            : null,
+        releaseDate: _asNullableString(j['release_date']),
       );
 }
 

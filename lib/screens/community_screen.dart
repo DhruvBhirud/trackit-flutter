@@ -14,6 +14,7 @@ import '../widgets/shimmer.dart';
 import 'auth_screens.dart';
 import 'movie_detail_screen.dart';
 import 'public_profile_screen.dart';
+import 'settings_notifications_screen.dart';
 import 'show_detail_screen.dart';
 
 class CommunityScreen extends StatefulWidget {
@@ -342,6 +343,19 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
     }
   }
 
+  Future<void> _syncReleaseAlerts() async {
+    setState(() => _notificationsLoading = true);
+    try {
+      final res = await AppStateScope.of(context).api.syncReleaseNotifications();
+      if (!mounted) return;
+      AppStateScope.of(context).applyUnreadCounts(res.unreadCount, res.pendingRequestsCount);
+      await _loadNotifications();
+    } catch (e) {
+      _showSnack(ApiException.readable(e), error: true);
+      if (mounted) setState(() => _notificationsLoading = false);
+    }
+  }
+
   void _openProfile(String username) {
     Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => PublicProfileScreen(username: username)))
@@ -611,9 +625,27 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          '${app.unreadCount} unread · ${app.pendingRequestsCount} requests',
-                          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                        Expanded(
+                          child: Text(
+                            '${app.unreadCount} unread · ${app.pendingRequestsCount} requests',
+                            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: _syncReleaseAlerts,
+                          tooltip: 'Check Release Alerts',
+                          icon: const Icon(Icons.refresh, size: 18),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const NotificationSettingsScreen(),
+                            ),
+                          ),
+                          tooltip: 'Notification Settings',
+                          icon: const Icon(Icons.tune, size: 18),
+                          visualDensity: VisualDensity.compact,
                         ),
                         if (app.unreadCount > 0)
                           TextButton(
@@ -639,6 +671,19 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
                           notification: n,
                           busy: n.actor != null && _busyUsernames.has(n.actor!.username),
                           onOpenActor: n.actor != null ? () => _openProfile(n.actor!.username) : null,
+                          onOpenMedia: (n.type == 'episode_aired' && n.show != null)
+                              ? () => Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => ShowDetailScreen(showId: n.show!.id),
+                                    ),
+                                  )
+                              : (n.type == 'movie_released' && n.movie != null)
+                                  ? () => Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) => MovieDetailScreen(movieId: n.movie!.id),
+                                        ),
+                                      )
+                                  : null,
                           onAccept: n.type == 'follow_request' && n.actor != null
                               ? () => _acceptRequest(n.actor!.username)
                               : null,
@@ -765,6 +810,7 @@ class _NotificationCard extends StatelessWidget {
   final CommunityNotification notification;
   final bool busy;
   final VoidCallback? onOpenActor;
+  final VoidCallback? onOpenMedia;
   final VoidCallback? onAccept;
   final VoidCallback? onDecline;
   final VoidCallback? onToggleFollow;
@@ -773,6 +819,7 @@ class _NotificationCard extends StatelessWidget {
     required this.notification,
     required this.busy,
     this.onOpenActor,
+    this.onOpenMedia,
     this.onAccept,
     this.onDecline,
     this.onToggleFollow,
@@ -780,17 +827,118 @@ class _NotificationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isEpisode = notification.type == 'episode_aired';
+    final isMovie = notification.type == 'movie_released';
+    if (isEpisode || isMovie) {
+      final posterPath = isEpisode ? notification.show?.posterPath : notification.movie?.posterPath;
+      final ep = notification.episode;
+      final epCode = ep != null
+          ? 'S${ep.seasonNumber.toString().padLeft(2, '0')}E${ep.episodeNumber.toString().padLeft(2, '0')}'
+          : '';
+      final headline = isEpisode
+          ? '${notification.show?.name ?? 'Tracked Show'} $epCode'
+          : (notification.movie?.title ?? 'Watchlisted Movie');
+      final subline = isEpisode
+          ? (ep != null && ep.name.isNotEmpty ? 'Aired: ${ep.name}' : 'New episode aired')
+          : 'Released from your Watchlist';
+
+      return GestureDetector(
+        onTap: onOpenMedia,
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: notification.isRead
+                ? AppColors.surface
+                : AppColors.indigo.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: notification.isRead
+                  ? AppColors.border
+                  : AppColors.indigo.withValues(alpha: 0.45),
+            ),
+          ),
+          child: Row(
+            children: [
+              PosterImage(
+                path: posterPath,
+                width: 44,
+                height: 64,
+                radius: 8,
+                fallbackIcon: isEpisode ? Icons.tv_outlined : Icons.movie_outlined,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: (isEpisode ? AppColors.indigo : AppColors.cyan)
+                                .withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            isEpisode ? 'NEW EPISODE' : 'MOVIE RELEASE',
+                            style: TextStyle(
+                              fontSize: 9,
+                              fontWeight: FontWeight.w700,
+                              color: isEpisode ? AppColors.indigoLight : AppColors.cyanLight,
+                            ),
+                          ),
+                        ),
+                        if (notification.releaseDate != null) ...[
+                          const SizedBox(width: 6),
+                          Text(
+                            notification.releaseDate!,
+                            style: const TextStyle(fontSize: 10, color: AppColors.textMuted),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      headline,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                    ),
+                    Text(
+                      subline,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                AppConfig.formatRelativeTime(notification.createdAt),
+                style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     final actor = notification.actor;
     final actorName =
         actor == null ? 'Someone' : (actor.displayName.isNotEmpty ? actor.displayName : '@${actor.username}');
     final String msg;
     switch (notification.type) {
+      case 'new_follower':
       case 'followed_you':
         msg = '$actorName started following you.';
         break;
       case 'follow_request':
         msg = '$actorName requested to follow you.';
         break;
+      case 'follow_request_accepted':
       case 'follow_accepted':
         msg = '$actorName accepted your follow request.';
         break;

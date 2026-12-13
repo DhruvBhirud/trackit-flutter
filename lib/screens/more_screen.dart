@@ -15,6 +15,7 @@ import 'lists_screen.dart';
 import 'public_profile_screen.dart';
 import 'settings_api_apps_screen.dart';
 import 'settings_backup_screen.dart';
+import 'settings_notifications_screen.dart';
 import 'settings_tmdb_screen.dart';
 import 'stats_screen.dart';
 
@@ -215,6 +216,15 @@ class MoreScreen extends StatelessWidget {
         ),
         GlassSection(
           children: [
+            _MenuTile(
+              icon: CupertinoIcons.bell,
+              badgeColor: AppColors.indigo,
+              title: 'Notification Settings',
+              subtitle: 'Toggle new episode & movie release alerts',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const NotificationSettingsScreen()),
+              ),
+            ),
             _MenuTile(
               icon: CupertinoIcons.lock,
               badgeColor: AppColors.amber,
