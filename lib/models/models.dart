@@ -616,6 +616,66 @@ class WatchlistItem {
       );
 }
 
+class SuitabilityWarning {
+  final String category;
+  final String label;
+  final String severity; // mild | moderate | severe
+  final String source; // dtdd | tmdb
+  final int yesVotes;
+  final int noVotes;
+
+  const SuitabilityWarning({
+    required this.category,
+    required this.label,
+    required this.severity,
+    required this.source,
+    this.yesVotes = 0,
+    this.noVotes = 0,
+  });
+
+  factory SuitabilityWarning.fromJson(Map<String, dynamic> j) => SuitabilityWarning(
+        category: _asString(j['category']),
+        label: _asString(j['label']),
+        severity: _asString(j['severity'], fallback: 'moderate'),
+        source: _asString(j['source'], fallback: 'tmdb'),
+        yesVotes: _asInt(j['yes_votes']) ?? 0,
+        noVotes: _asInt(j['no_votes']) ?? 0,
+      );
+}
+
+class ContentSuitability {
+  final String verdict; // safe | caution | unsafe | unknown
+  final String verdictLabel;
+  final String? certification;
+  final String certificationCountry;
+  final bool? safeWithParents;
+  final List<SuitabilityWarning> warnings;
+  final List<String> sources;
+
+  const ContentSuitability({
+    required this.verdict,
+    required this.verdictLabel,
+    this.certification,
+    this.certificationCountry = 'US',
+    this.safeWithParents,
+    this.warnings = const [],
+    this.sources = const [],
+  });
+
+  factory ContentSuitability.fromJson(Map<String, dynamic> j) => ContentSuitability(
+        verdict: _asString(j['verdict'], fallback: 'unknown'),
+        verdictLabel: _asString(j['verdict_label'], fallback: 'Not Rated Yet'),
+        certification: _asNullableString(j['certification']),
+        certificationCountry: _asString(j['certification_country'], fallback: 'US'),
+        safeWithParents: j['safe_with_parents'] is bool ? j['safe_with_parents'] as bool : null,
+        warnings: ((j['warnings'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(SuitabilityWarning.fromJson)
+            .toList(),
+        sources: ((j['sources'] as List?) ?? const []).map((e) => e.toString()).toList(),
+      );
+}
+
 class SearchResult {
   final String mediaType; // "movie" | "tv"
   final int tmdbId;

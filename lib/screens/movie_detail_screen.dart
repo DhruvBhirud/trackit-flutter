@@ -9,6 +9,7 @@ import '../widgets/liquid_glass.dart';
 import '../widgets/poster_image.dart';
 import '../widgets/rating_bar.dart';
 import '../widgets/shimmer.dart';
+import '../widgets/suitability_card.dart';
 import '../widgets/title_extras_section.dart';
 import '../widgets/where_to_watch_card.dart';
 
@@ -298,6 +299,12 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                             ],
                           ],
                         ),
+                      ),
+                      const SizedBox(height: 16),
+                      ContentSuitabilityPanel(
+                        mediaType: 'movie',
+                        itemId: movie.id,
+                        region: app.watchRegion,
                       ),
                       const SizedBox(height: 16),
                       WhereToWatchCard(

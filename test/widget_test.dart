@@ -19,6 +19,7 @@ import 'package:trackit_flutter/theme/app_theme.dart';
 import 'package:trackit_flutter/widgets/discover_card.dart';
 import 'package:trackit_flutter/widgets/liquid_glass.dart';
 import 'package:trackit_flutter/widgets/shimmer.dart';
+import 'package:trackit_flutter/widgets/suitability_card.dart';
 import 'package:trackit_flutter/widgets/title_extras_section.dart';
 
 void main() {
@@ -1060,6 +1061,80 @@ void main() {
         'GET /api/v1/community/notifications',
         'PATCH /api/v1/auth/me',
       ]);
+    });
+  });
+
+  group('On-Demand Parent-Safe & Content Suitability', () {
+    testWidgets('ContentSuitabilityPanel does not fetch until Reveal button is tapped',
+        (WidgetTester tester) async {
+      final calls = <String>[];
+      final client = MockClient((request) async {
+        calls.add('${request.method} ${request.url.path}?${request.url.query}');
+        if (request.url.path == '/api/v1/catalog/shows/42/suitability') {
+          return http.Response(
+            jsonEncode({
+              'verdict': 'unsafe',
+              'verdict_label': 'Avoid with Family / Parents',
+              'certification': 'TV-MA',
+              'certification_country': 'US',
+              'safe_with_parents': false,
+              'sources': ['tmdb', 'dtdd'],
+              'warnings': [
+                {
+                  'category': 'sex_nudity',
+                  'label': 'Sex & Nudity',
+                  'severity': 'severe',
+                  'source': 'dtdd',
+                  'yes_votes': 14,
+                  'no_votes': 2,
+                },
+              ],
+            }),
+            200,
+          );
+        }
+        return http.Response('{"items":[],"total":0,"page":1,"limit":12,"pages":0,"has_next":false,"has_prev":false}', 200);
+      });
+
+      final app = AppState(httpClient: client)
+        ..api.configure(baseUrl: 'https://api.example.com');
+
+      await tester.pumpWidget(
+        AppStateScope(
+          appState: app,
+          child: MaterialApp(
+            theme: buildAppTheme(),
+            home: const Scaffold(
+              body: ContentSuitabilityPanel(
+                mediaType: 'show',
+                itemId: 42,
+                season: 1,
+                episode: 2,
+                compact: true,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // Before tapping Reveal/Warnings, zero API requests are made!
+      expect(calls, isEmpty);
+      expect(find.text('Warnings'), findsOneWidget);
+
+      await tester.tap(find.text('Warnings'));
+      await tester.pumpAndSettle();
+
+      expect(calls, ['GET /api/v1/catalog/shows/42/suitability?region=US&season=1&episode=2']);
+      expect(find.text('Avoid with Family / Parents'), findsOneWidget);
+      expect(find.text('US · TV-MA'), findsOneWidget);
+      expect(find.text('Sex & Nudity (14 yes / 2 no)'), findsOneWidget);
+
+      // Also verify discoverCatalog parent_safe parameter wiring.
+      await app.api.discoverCatalog(mediaType: 'movie', parentSafe: true, certCountry: 'IN');
+      expect(
+        calls.last,
+        'GET /api/v1/catalog/discover?media_type=movie&category=trending&parent_safe=true&cert_country=IN&page=1&limit=12',
+      );
     });
   });
 }

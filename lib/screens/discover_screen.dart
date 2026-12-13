@@ -72,6 +72,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   String _country = '';
   String _theme = '';
   String _sort = 'popular'; // popular | top_rated | newest | soonest
+  bool _parentSafeOnly = false;
   int _page = 1;
 
   CatalogGenres _genres = const CatalogGenres(movie: [], tv: []);
@@ -220,6 +221,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     });
     try {
       final api = AppStateScope.of(context).api;
+      final certCountry = AppStateScope.of(context).watchRegion;
       final futures = <Future<PaginatedResponse<SearchResult>>>[];
       final fetchTv = _mediaType == 'all' || _mediaType == 'tv';
       final fetchMovie = _mediaType == 'all' || _mediaType == 'movie';
@@ -231,6 +233,8 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
           country: _country.isEmpty ? null : _country,
           theme: _theme.isEmpty ? null : _theme,
           sort: _sort,
+          parentSafe: _parentSafeOnly,
+          certCountry: certCountry,
           page: _page,
           limit: 12,
         ));
@@ -243,6 +247,8 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
           country: _country.isEmpty ? null : _country,
           theme: _theme.isEmpty ? null : _theme,
           sort: _sort,
+          parentSafe: _parentSafeOnly,
+          certCountry: certCountry,
           page: _page,
           limit: 12,
         ));
@@ -677,6 +683,23 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                       if (v == null) return;
                       setState(() {
                         _sort = v;
+                        _page = 1;
+                      });
+                      _loadDiscover();
+                    },
+                  ),
+                  const SizedBox(width: 8),
+                  FilterChip(
+                    avatar: Icon(
+                      Icons.shield_outlined,
+                      size: 15,
+                      color: _parentSafeOnly ? AppColors.emeraldLight : AppColors.textSecondary,
+                    ),
+                    label: const Text('Parent-Safe'),
+                    selected: _parentSafeOnly,
+                    onSelected: (selected) {
+                      setState(() {
+                        _parentSafeOnly = selected;
                         _page = 1;
                       });
                       _loadDiscover();

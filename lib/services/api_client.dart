@@ -348,6 +348,8 @@ class TrackItApiClient {
     String? country,
     String? theme,
     String? sort,
+    bool parentSafe = false,
+    String certCountry = 'US',
     int page = 1,
     int limit = 12,
   }) async {
@@ -358,6 +360,8 @@ class TrackItApiClient {
       'country': country,
       'theme': theme,
       'sort': sort,
+      if (parentSafe) 'parent_safe': 'true',
+      if (parentSafe) 'cert_country': certCountry,
       'page': '$page',
       'limit': '$limit',
     }) as Map<String, dynamic>;
@@ -390,6 +394,36 @@ class TrackItApiClient {
       cacheTtl: const Duration(minutes: 2),
     ) as Map<String, dynamic>;
     return ShowDetail.fromJson(data);
+  }
+
+  Future<ContentSuitability> getMovieSuitability(
+    int movieId, {
+    String region = 'US',
+  }) async {
+    final data = await _request(
+      'GET',
+      '/catalog/movies/$movieId/suitability',
+      query: {'region': region},
+    ) as Map<String, dynamic>;
+    return ContentSuitability.fromJson(data);
+  }
+
+  Future<ContentSuitability> getShowSuitability(
+    int showId, {
+    String region = 'US',
+    int? season,
+    int? episode,
+  }) async {
+    final data = await _request(
+      'GET',
+      '/catalog/shows/$showId/suitability',
+      query: {
+        'region': region,
+        'season': ?season?.toString(),
+        'episode': ?episode?.toString(),
+      },
+    ) as Map<String, dynamic>;
+    return ContentSuitability.fromJson(data);
   }
 
   Future<WatchProviders> getWatchProviders({

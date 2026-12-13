@@ -12,6 +12,7 @@ import '../widgets/pagination_bar.dart';
 import '../widgets/poster_image.dart';
 import '../widgets/rating_bar.dart';
 import '../widgets/shimmer.dart';
+import '../widgets/suitability_card.dart';
 import '../widgets/title_extras_section.dart';
 import '../widgets/where_to_watch_card.dart';
 
@@ -633,6 +634,12 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
             ),
           ),
           const SizedBox(height: 16),
+          ContentSuitabilityPanel(
+            mediaType: 'show',
+            itemId: show.id,
+            region: app.watchRegion,
+          ),
+          const SizedBox(height: 16),
           WhereToWatchCard(mediaType: 'tv', localId: show.id, title: show.name),
           const SizedBox(height: 16),
           TitleExtrasSection(
@@ -851,6 +858,15 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
               ),
             ),
           ],
+          const SizedBox(height: 6),
+          ContentSuitabilityPanel(
+            mediaType: 'show',
+            itemId: widget.showId,
+            season: ep.seasonNumber,
+            episode: ep.episodeNumber,
+            region: app.watchRegion,
+            compact: true,
+          ),
         ],
       ),
     );
