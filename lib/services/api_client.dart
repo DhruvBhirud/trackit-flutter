@@ -565,11 +565,19 @@ class TrackItApiClient {
     });
   }
 
-  // ---- Stats ----
+  // ---- Stats & Calendar ----
 
   Future<UserStats> getStats() async {
     final data = await _request('GET', '/stats/me') as Map<String, dynamic>;
     return UserStats.fromJson(data);
+  }
+
+  Future<CalendarResponse> getCalendar({String? startDate, int days = 14}) async {
+    final data = await _request('GET', '/calendar', query: {
+      'start_date': startDate,
+      'days': '$days',
+    }) as Map<String, dynamic>;
+    return CalendarResponse.fromJson(data);
   }
 
   // ---- Community & Profiles ----

@@ -661,4 +661,82 @@ void main() {
       ]);
     });
   });
+
+  group('Personal Airing Calendar API & Models', () {
+    test('CalendarResponse parses date groups and ApiClient queries /calendar', () async {
+      final client = MockClient((request) async {
+        expect(request.url.path, '/api/v1/calendar');
+        expect(request.url.queryParameters['start_date'], '2026-12-13');
+        expect(request.url.queryParameters['days'], '14');
+        return http.Response(
+          jsonEncode({
+            'start_date': '2026-12-13',
+            'end_date': '2026-12-26',
+            'days': 14,
+            'total_episodes': 1,
+            'total_movies': 1,
+            'feed_path': '/api/v1/calendar/feed.ics?token=cal-jwt',
+            'dates': [
+              {
+                'date': '2026-12-14',
+                'episodes': [
+                  {
+                    'item_type': 'episode',
+                    'air_date': '2026-12-14',
+                    'watched': false,
+                    'show': {
+                      'id': 42,
+                      'tmdb_id': 1399,
+                      'slug': 'game-of-thrones',
+                      'name': 'Game of Thrones',
+                      'overview': '',
+                      'poster_path': '/got.jpg',
+                      'backdrop_path': '',
+                      'status': 'Ended',
+                      'total_episodes': 73,
+                    },
+                    'episode': {
+                      'id': 501,
+                      'season_number': 1,
+                      'episode_number': 2,
+                      'name': 'The Kingsroad',
+                      'overview': '',
+                      'air_date': '2026-12-14',
+                      'still_path': '',
+                    },
+                  },
+                ],
+                'movies': [
+                  {
+                    'item_type': 'movie',
+                    'release_date': '2026-12-14',
+                    'watched': false,
+                    'movie': {
+                      'id': 77,
+                      'tmdb_id': 278,
+                      'slug': 'shawshank',
+                      'title': 'The Shawshank Redemption',
+                      'overview': '',
+                      'poster_path': '/shawshank.jpg',
+                      'backdrop_path': '',
+                    },
+                  },
+                ],
+              },
+            ],
+          }),
+          200,
+        );
+      });
+
+      final api = TrackItApiClient(httpClient: client)
+        ..configure(baseUrl: 'https://api.example.com');
+      final cal = await api.getCalendar(startDate: '2026-12-13', days: 14);
+      expect(cal.totalEpisodes, 1);
+      expect(cal.totalMovies, 1);
+      expect(cal.feedPath, '/api/v1/calendar/feed.ics?token=cal-jwt');
+      expect(cal.dates.single.episodes.single.episode.name, 'The Kingsroad');
+      expect(cal.dates.single.movies.single.movie.title, 'The Shawshank Redemption');
+    });
+  });
 }

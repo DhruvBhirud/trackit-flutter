@@ -8,6 +8,7 @@ import '../widgets/liquid_glass.dart';
 import '../widgets/server_url_dialog.dart';
 import 'activate_device_screen.dart';
 import 'auth_screens.dart';
+import 'calendar_screen.dart';
 import 'community_screen.dart';
 import 'public_profile_screen.dart';
 import 'settings_api_apps_screen.dart';
@@ -149,6 +150,15 @@ class MoreScreen extends StatelessWidget {
         ),
         GlassSection(
           children: [
+            _MenuTile(
+              icon: CupertinoIcons.calendar,
+              badgeColor: AppColors.cyan,
+              title: 'Airing Calendar',
+              subtitle: 'Schedule for upcoming episodes, movie releases & .ics sync',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const CalendarScreen()),
+              ),
+            ),
             _MenuTile(
               icon: CupertinoIcons.person_2,
               badgeColor: AppColors.indigo,

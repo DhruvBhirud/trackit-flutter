@@ -11,6 +11,7 @@ import '../widgets/pagination_bar.dart';
 import '../widgets/poster_image.dart';
 import '../widgets/shimmer.dart';
 import 'auth_screens.dart';
+import 'calendar_screen.dart';
 import 'show_detail_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -512,6 +513,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 Row(
                   children: [
+                    IconButton(
+                      tooltip: 'Airing Calendar',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => const CalendarScreen()))
+                          .then((_) {
+                        if (mounted) {
+                          _loadUpNext(forceRefresh: true);
+                          _loadMyShows(forceRefresh: true);
+                        }
+                      }),
+                      icon: const Icon(Icons.calendar_month_outlined, size: 20),
+                    ),
                     ChoiceChip(
                       label: const Text('Recent', style: TextStyle(fontSize: 11)),
                       visualDensity: VisualDensity.compact,

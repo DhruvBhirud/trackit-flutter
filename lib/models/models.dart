@@ -1084,3 +1084,99 @@ class TMDBKeyTestResult {
         detail: _asString(j['detail']),
       );
 }
+
+class CalendarEpisodeItem {
+  final String airDate;
+  final bool watched;
+  final ShowModel show;
+  final Episode episode;
+
+  const CalendarEpisodeItem({
+    required this.airDate,
+    required this.watched,
+    required this.show,
+    required this.episode,
+  });
+
+  factory CalendarEpisodeItem.fromJson(Map<String, dynamic> j) => CalendarEpisodeItem(
+        airDate: _asString(j['air_date']),
+        watched: _asBool(j['watched']),
+        show: ShowModel.fromJson((j['show'] as Map<String, dynamic>?) ?? const {}),
+        episode: Episode.fromJson((j['episode'] as Map<String, dynamic>?) ?? const {}),
+      );
+}
+
+class CalendarMovieItem {
+  final String releaseDate;
+  final bool watched;
+  final Movie movie;
+
+  const CalendarMovieItem({
+    required this.releaseDate,
+    required this.watched,
+    required this.movie,
+  });
+
+  factory CalendarMovieItem.fromJson(Map<String, dynamic> j) => CalendarMovieItem(
+        releaseDate: _asString(j['release_date']),
+        watched: _asBool(j['watched']),
+        movie: Movie.fromJson((j['movie'] as Map<String, dynamic>?) ?? const {}),
+      );
+}
+
+class CalendarDayGroup {
+  final String date;
+  final List<CalendarEpisodeItem> episodes;
+  final List<CalendarMovieItem> movies;
+
+  const CalendarDayGroup({
+    required this.date,
+    required this.episodes,
+    required this.movies,
+  });
+
+  factory CalendarDayGroup.fromJson(Map<String, dynamic> j) => CalendarDayGroup(
+        date: _asString(j['date']),
+        episodes: ((j['episodes'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(CalendarEpisodeItem.fromJson)
+            .toList(),
+        movies: ((j['movies'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(CalendarMovieItem.fromJson)
+            .toList(),
+      );
+}
+
+class CalendarResponse {
+  final String startDate;
+  final String endDate;
+  final int days;
+  final int totalEpisodes;
+  final int totalMovies;
+  final String feedPath;
+  final List<CalendarDayGroup> dates;
+
+  const CalendarResponse({
+    required this.startDate,
+    required this.endDate,
+    required this.days,
+    required this.totalEpisodes,
+    required this.totalMovies,
+    required this.feedPath,
+    required this.dates,
+  });
+
+  factory CalendarResponse.fromJson(Map<String, dynamic> j) => CalendarResponse(
+        startDate: _asString(j['start_date']),
+        endDate: _asString(j['end_date']),
+        days: _asInt(j['days']) ?? 14,
+        totalEpisodes: _asInt(j['total_episodes']) ?? 0,
+        totalMovies: _asInt(j['total_movies']) ?? 0,
+        feedPath: _asString(j['feed_path']),
+        dates: ((j['dates'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(CalendarDayGroup.fromJson)
+            .toList(),
+      );
+}
