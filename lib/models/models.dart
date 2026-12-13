@@ -102,6 +102,81 @@ class PaginatedResponse<T> {
   }
 }
 
+class CastMember {
+  final int id;
+  final String name;
+  final String character;
+  final String profilePath;
+
+  const CastMember({
+    required this.id,
+    required this.name,
+    this.character = '',
+    this.profilePath = '',
+  });
+
+  factory CastMember.fromJson(Map<String, dynamic> j) => CastMember(
+        id: _asInt(j['id']) ?? 0,
+        name: _asString(j['name']),
+        character: _asString(j['character']),
+        profilePath: _asString(j['profile_path']),
+      );
+}
+
+class CrewMember {
+  final int id;
+  final String name;
+  final String job;
+  final String department;
+  final String profilePath;
+
+  const CrewMember({
+    required this.id,
+    required this.name,
+    this.job = '',
+    this.department = '',
+    this.profilePath = '',
+  });
+
+  factory CrewMember.fromJson(Map<String, dynamic> j) => CrewMember(
+        id: _asInt(j['id']) ?? 0,
+        name: _asString(j['name']),
+        job: _asString(j['job']),
+        department: _asString(j['department']),
+        profilePath: _asString(j['profile_path']),
+      );
+}
+
+class TrailerVideo {
+  final String id;
+  final String name;
+  final String site;
+  final String key;
+  final String type;
+  final bool official;
+  final String url;
+
+  const TrailerVideo({
+    required this.id,
+    required this.name,
+    required this.site,
+    required this.key,
+    this.type = '',
+    this.official = false,
+    required this.url,
+  });
+
+  factory TrailerVideo.fromJson(Map<String, dynamic> j) => TrailerVideo(
+        id: _asString(j['id']),
+        name: _asString(j['name']),
+        site: _asString(j['site']),
+        key: _asString(j['key']),
+        type: _asString(j['type']),
+        official: _asBool(j['official']),
+        url: _asString(j['url']),
+      );
+}
+
 class Movie {
   final int id;
   final int tmdbId;
@@ -115,6 +190,10 @@ class Movie {
   final String backdropPath;
   final int? runtime;
   final String? releaseDate;
+  final List<CastMember> cast;
+  final List<CrewMember> crew;
+  final List<TrailerVideo> trailers;
+  final List<SearchResult> similar;
 
   const Movie({
     required this.id,
@@ -129,6 +208,10 @@ class Movie {
     required this.backdropPath,
     this.runtime,
     this.releaseDate,
+    this.cast = const [],
+    this.crew = const [],
+    this.trailers = const [],
+    this.similar = const [],
   });
 
   factory Movie.fromJson(Map<String, dynamic> j) => Movie(
@@ -144,6 +227,22 @@ class Movie {
         backdropPath: _asString(j['backdrop_path']),
         runtime: _asInt(j['runtime']),
         releaseDate: _asNullableString(j['release_date']),
+        cast: ((j['cast'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(CastMember.fromJson)
+            .toList(),
+        crew: ((j['crew'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(CrewMember.fromJson)
+            .toList(),
+        trailers: ((j['trailers'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(TrailerVideo.fromJson)
+            .toList(),
+        similar: ((j['similar'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(SearchResult.fromJson)
+            .toList(),
       );
 }
 
@@ -278,6 +377,10 @@ class ShowModel {
 
 class ShowDetail extends ShowModel {
   final List<Season> seasons;
+  final List<CastMember> cast;
+  final List<CrewMember> crew;
+  final List<TrailerVideo> trailers;
+  final List<SearchResult> similar;
 
   const ShowDetail({
     required super.id,
@@ -295,6 +398,10 @@ class ShowDetail extends ShowModel {
     super.runtime,
     super.firstAirDate,
     required this.seasons,
+    this.cast = const [],
+    this.crew = const [],
+    this.trailers = const [],
+    this.similar = const [],
   });
 
   factory ShowDetail.fromJson(Map<String, dynamic> j) {
@@ -317,6 +424,22 @@ class ShowDetail extends ShowModel {
       seasons: ((j['seasons'] as List?) ?? const [])
           .whereType<Map<String, dynamic>>()
           .map(Season.fromJson)
+          .toList(),
+      cast: ((j['cast'] as List?) ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(CastMember.fromJson)
+          .toList(),
+      crew: ((j['crew'] as List?) ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(CrewMember.fromJson)
+          .toList(),
+      trailers: ((j['trailers'] as List?) ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(TrailerVideo.fromJson)
+          .toList(),
+      similar: ((j['similar'] as List?) ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(SearchResult.fromJson)
           .toList(),
     );
   }

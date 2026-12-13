@@ -8,6 +8,7 @@ import '../widgets/liquid_glass.dart';
 import '../widgets/poster_image.dart';
 import '../widgets/rating_bar.dart';
 import '../widgets/shimmer.dart';
+import '../widgets/title_extras_section.dart';
 import '../widgets/where_to_watch_card.dart';
 
 class MovieDetailScreen extends StatefulWidget {
@@ -256,6 +257,14 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                         mediaType: 'movie',
                         localId: movie.id,
                         title: movie.title,
+                      ),
+                      const SizedBox(height: 16),
+                      TitleExtrasSection(
+                        mediaType: 'movie',
+                        cast: movie.cast,
+                        crew: movie.crew,
+                        trailers: movie.trailers,
+                        similar: movie.similar,
                       ),
                     ],
                   ),

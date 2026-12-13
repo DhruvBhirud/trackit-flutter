@@ -19,6 +19,7 @@ import 'package:trackit_flutter/theme/app_theme.dart';
 import 'package:trackit_flutter/widgets/discover_card.dart';
 import 'package:trackit_flutter/widgets/liquid_glass.dart';
 import 'package:trackit_flutter/widgets/shimmer.dart';
+import 'package:trackit_flutter/widgets/title_extras_section.dart';
 
 void main() {
   group('AppConfig & formatting', () {
@@ -737,6 +738,78 @@ void main() {
       expect(cal.feedPath, '/api/v1/calendar/feed.ics?token=cal-jwt');
       expect(cal.dates.single.episodes.single.episode.name, 'The Kingsroad');
       expect(cal.dates.single.movies.single.movie.title, 'The Shawshank Redemption');
+    });
+  });
+
+  group('Richer Title Details & Extras', () {
+    testWidgets('Movie parses cast, crew, trailers, similar and TitleExtrasSection renders them',
+        (WidgetTester tester) async {
+      final movie = Movie.fromJson({
+        'id': 10,
+        'tmdb_id': 278,
+        'slug': 'shawshank',
+        'title': 'The Shawshank Redemption',
+        'overview': 'Hope.',
+        'poster_path': '',
+        'backdrop_path': '',
+        'cast': [
+          {'id': 504, 'name': 'Tim Robbins', 'character': 'Andy Dufresne', 'profile_path': ''},
+        ],
+        'crew': [
+          {'id': 4027, 'name': 'Frank Darabont', 'job': 'Director', 'department': 'Directing', 'profile_path': ''},
+        ],
+        'trailers': [
+          {
+            'id': 'v1',
+            'name': 'Official Trailer',
+            'site': 'YouTube',
+            'key': 'PLl99DlL6b4',
+            'type': 'Trailer',
+            'official': true,
+            'url': 'https://www.youtube.com/watch?v=PLl99DlL6b4',
+          },
+        ],
+        'similar': [
+          {
+            'media_type': 'movie',
+            'tmdb_id': 766,
+            'title': 'Evil Dead II',
+            'year': 1987,
+            'overview': '',
+            'poster_path': '',
+            'local_id': 99,
+          },
+        ],
+      });
+
+      expect(movie.cast.single.name, 'Tim Robbins');
+      expect(movie.crew.single.job, 'Director');
+      expect(movie.trailers.single.key, 'PLl99DlL6b4');
+      expect(movie.similar.single.title, 'Evil Dead II');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: TitleExtrasSection(
+                mediaType: 'movie',
+                cast: movie.cast,
+                crew: movie.crew,
+                trailers: movie.trailers,
+                similar: movie.similar,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Trailers & Videos'), findsOneWidget);
+      expect(find.text('Cast & Crew'), findsOneWidget);
+      expect(find.text('Tim Robbins'), findsOneWidget);
+      expect(find.text('Frank Darabont · Director'), findsOneWidget);
+      expect(find.text('More Like This'), findsOneWidget);
+      expect(find.text('Evil Dead II'), findsOneWidget);
     });
   });
 }

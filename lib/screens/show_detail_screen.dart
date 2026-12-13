@@ -11,6 +11,7 @@ import '../widgets/pagination_bar.dart';
 import '../widgets/poster_image.dart';
 import '../widgets/rating_bar.dart';
 import '../widgets/shimmer.dart';
+import '../widgets/title_extras_section.dart';
 import '../widgets/where_to_watch_card.dart';
 
 class ShowDetailScreen extends StatefulWidget {
@@ -589,7 +590,15 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
           ),
           const SizedBox(height: 16),
           WhereToWatchCard(mediaType: 'tv', localId: show.id, title: show.name),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
+          TitleExtrasSection(
+            mediaType: 'tv',
+            cast: show.cast,
+            crew: show.crew,
+            trailers: show.trailers,
+            similar: show.similar,
+          ),
+          const SizedBox(height: 2),
 
           // Season tabs
           SingleChildScrollView(
