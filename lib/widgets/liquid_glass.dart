@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -446,7 +447,11 @@ class LiquidGlassDock extends StatelessWidget {
         magnification: 1.18,
         indicatorPinchStrength: 0.45,
         indicatorJelly: IndicatorJellyPhysics.native,
-        indicatorLens: IndicatorLensOptics.native,
+        // liquid_glass_widgets 1.28.0's lens_content_warp.frag omits the Flutter < 3.46
+        // OpenGL ES texture Y-flip, inverting the active tab inside the lens on Android.
+        indicatorLens: defaultTargetPlatform == TargetPlatform.iOS
+            ? IndicatorLensOptics.native
+            : IndicatorLensOptics.disabled,
         selectedIconColor: Colors.white,
         selectedLabelColor: Colors.white,
         unselectedIconColor: AppColors.textSecondary,

@@ -1,10 +1,12 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' show GlassTabBar;
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show GlassTabBar, IndicatorLensOptics;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trackit_flutter/config/app_config.dart';
 import 'package:trackit_flutter/main.dart';
@@ -444,6 +446,14 @@ void main() {
       );
 
       expect(find.byType(GlassTabBar), findsOneWidget);
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      try {
+        await tester.pump();
+        final bar = tester.widget<GlassTabBar>(find.byType(GlassTabBar));
+        expect(bar.indicatorLens, IndicatorLensOptics.disabled);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
       expect(find.text('Glass Body'), findsOneWidget);
 
       await tester.tap(find.text('Movies').first);
