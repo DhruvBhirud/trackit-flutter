@@ -16,6 +16,7 @@ import 'package:trackit_flutter/state/app_state.dart';
 import 'package:trackit_flutter/theme/app_theme.dart';
 import 'package:trackit_flutter/widgets/discover_card.dart';
 import 'package:trackit_flutter/widgets/liquid_glass.dart';
+import 'package:trackit_flutter/widgets/shimmer.dart';
 
 void main() {
   group('AppConfig & formatting', () {
@@ -453,6 +454,32 @@ void main() {
       await tester.drag(find.byType(LiquidGlassDock), const Offset(180, 0));
       await tester.pumpAndSettle();
       expect(selected, 2);
+    });
+
+    testWidgets('Shimmer skeletons render smoothly without animation leaks on dispose',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(),
+          home: const Scaffold(
+            body: SingleChildScrollView(
+              child: Column(
+                children: [
+                  ShimmerMediaCardList(itemCount: 2),
+                  ShimmerListSkeleton(itemCount: 2),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.byType(ShimmerEffect), findsWidgets);
+      expect(find.byType(GlassCard), findsNWidgets(4));
+
+      await tester.pump(const Duration(milliseconds: 300));
+      // Unmount cleanly without lingering ticker assertions.
+      await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
+      await tester.pumpAndSettle();
     });
   });
 

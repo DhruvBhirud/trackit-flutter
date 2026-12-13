@@ -6,6 +6,7 @@ import 'screens/auth_screens.dart';
 import 'screens/main_shell.dart';
 import 'state/app_state.dart';
 import 'theme/app_theme.dart';
+import 'widgets/shimmer.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -69,9 +70,7 @@ class _TrackItAppState extends State<TrackItApp> {
           future: _initFuture,
           builder: (context, snapshot) {
             if (snapshot.connectionState != ConnectionState.done) {
-              return const Scaffold(
-                body: Center(child: CircularProgressIndicator()),
-              );
+              return const ShimmerBootScreen();
             }
             return ListenableBuilder(
               listenable: _appState,

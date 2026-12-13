@@ -4,6 +4,8 @@ import '../models/models.dart';
 import '../services/api_client.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/liquid_glass.dart';
+import '../widgets/shimmer.dart';
 import 'auth_screens.dart';
 
 class StatsScreen extends StatefulWidget {
@@ -58,7 +60,7 @@ class _StatsScreenState extends State<StatsScreen> {
     final mins = (stats?.totalWatchMinutes ?? 0) % 60;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Watch Stats')),
+      appBar: const LiquidGlassAppBar(title: Text('Watch Stats')),
       body: app.user == null
           ? Center(
               child: FilledButton(
@@ -69,7 +71,7 @@ class _StatsScreenState extends State<StatsScreen> {
               ),
             )
           : _loading
-              ? const Center(child: CircularProgressIndicator())
+              ? const ShimmerListSkeleton(itemCount: 4, scrollable: true)
               : _error != null
                   ? Center(
                       child: Padding(
@@ -84,7 +86,7 @@ class _StatsScreenState extends State<StatsScreen> {
                         ),
                       ),
                     )
-                  : RefreshIndicator(
+                  : RefreshIndicator.adaptive(
                   onRefresh: _load,
                   child: ListView(
                     padding: const EdgeInsets.all(16),

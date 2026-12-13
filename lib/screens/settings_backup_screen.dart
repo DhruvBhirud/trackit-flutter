@@ -12,6 +12,7 @@ import '../models/models.dart';
 import '../services/api_client.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/shimmer.dart';
 import 'auth_screens.dart';
 
 class BackupSettingsScreen extends StatefulWidget {
@@ -294,10 +295,7 @@ class _BackupSettingsScreenState extends State<BackupSettingsScreen> {
                     ],
                   ),
                   if (_loadingJobs)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 20),
-                      child: Center(child: CircularProgressIndicator()),
-                    )
+                    const ShimmerListSkeleton(itemCount: 3, padding: EdgeInsets.zero)
                   else if (_error != null)
                     Text(_error!, style: const TextStyle(color: AppColors.roseLight))
                   else if (_jobs.isEmpty)

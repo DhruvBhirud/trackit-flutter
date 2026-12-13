@@ -9,6 +9,7 @@ import '../widgets/discover_card.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/pagination_bar.dart';
 import '../widgets/poster_image.dart';
+import '../widgets/shimmer.dart';
 import 'auth_screens.dart';
 import 'show_detail_screen.dart';
 
@@ -488,10 +489,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             const SizedBox(height: 12),
             if (_showsLoading)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 28),
-                child: Center(child: CircularProgressIndicator()),
-              )
+              const ShimmerMediaCardList(itemCount: 3)
             else if (_showsError != null)
               _ErrorCard(
                 message: _showsError!,
@@ -588,10 +586,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           const SizedBox(height: 12),
           if (_discoverLoading)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 28),
-              child: Center(child: CircularProgressIndicator()),
-            )
+            const ShimmerMediaCardList(itemCount: 3)
           else if (_discoverError != null)
             _ErrorCard(
               message: _discoverError!,

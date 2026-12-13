@@ -8,6 +8,7 @@ import '../widgets/discover_card.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/pagination_bar.dart';
 import '../widgets/poster_image.dart';
+import '../widgets/shimmer.dart';
 import 'auth_screens.dart';
 import 'movie_detail_screen.dart';
 
@@ -368,10 +369,7 @@ class _MoviesScreenState extends State<MoviesScreen> {
             ),
             const SizedBox(height: 12),
             if (_loading)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 28),
-                child: Center(child: CircularProgressIndicator()),
-              )
+              const ShimmerMediaCardList(itemCount: 3)
             else if (_error != null)
               Center(
                 child: Column(
@@ -460,10 +458,7 @@ class _MoviesScreenState extends State<MoviesScreen> {
           ),
           const SizedBox(height: 12),
           if (_discoverLoading)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 28),
-              child: Center(child: CircularProgressIndicator()),
-            )
+            const ShimmerMediaCardList(itemCount: 3)
           else if (_discoverError != null)
             Center(
               child: Column(

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../config/app_config.dart';
 import '../theme/app_theme.dart';
+import 'shimmer.dart';
 
 class PosterImage extends StatelessWidget {
   final String? path;
@@ -59,7 +60,11 @@ class PosterImage extends StatelessWidget {
                   : CachedNetworkImage(
                       imageUrl: url,
                       fit: BoxFit.cover,
-                      placeholder: (_, _) => const SizedBox.shrink(),
+                      placeholder: (_, _) => ShimmerBox(
+                        width: width,
+                        height: height,
+                        radius: radius,
+                      ),
                       errorWidget: (_, _, _) => Icon(
                         fallbackIcon,
                         color: AppColors.textMuted,

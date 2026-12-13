@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/discover_card.dart';
 import '../widgets/pagination_bar.dart';
+import '../widgets/shimmer.dart';
 import 'auth_screens.dart';
 import 'movie_detail_screen.dart';
 import 'show_detail_screen.dart';
@@ -545,10 +546,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             ),
             const SizedBox(height: 12),
             if (_searchLoading)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 32),
-                child: Center(child: CircularProgressIndicator()),
-              )
+              const ShimmerMediaCardList(itemCount: 3)
             else if (_searchError != null)
               Center(
                 child: Column(
@@ -718,20 +716,14 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             ),
             const SizedBox(height: 6),
             if (_upcomingLoading)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 16),
-                child: Center(child: CircularProgressIndicator()),
-              )
+              const ShimmerMediaCardList(itemCount: 2)
             else if (_upcomingItems.isNotEmpty)
               for (final item in _upcomingItems.take(6))
                 _buildCard(item, showType: true, showRelease: true),
 
             const SizedBox(height: 12),
             if (_discoverLoading)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 28),
-                child: Center(child: CircularProgressIndicator()),
-              )
+              const ShimmerMediaCardList(itemCount: 3)
             else if (_discoverError != null)
               Center(
                 child: Column(

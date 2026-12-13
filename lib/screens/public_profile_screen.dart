@@ -6,8 +6,10 @@ import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/follow_widgets.dart';
+import '../widgets/liquid_glass.dart';
 import '../widgets/pagination_bar.dart';
 import '../widgets/poster_image.dart';
+import '../widgets/shimmer.dart';
 import 'auth_screens.dart';
 import 'movie_detail_screen.dart';
 import 'settings_tmdb_screen.dart';
@@ -345,9 +347,10 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
     final isSelf = app.user?.username == widget.username;
 
     return Scaffold(
-      appBar: AppBar(title: Text('@${widget.username}')),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
+      appBar: LiquidGlassAppBar(title: Text('@${widget.username}')),
+      body: LiquidGlassBackground(
+        child: _loading
+            ? const ShimmerDetailSkeleton()
           : _error != null || profile == null
               ? Center(
                   child: Padding(
@@ -471,6 +474,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
                     ],
                   ),
                 ),
+      ),
     );
   }
 
@@ -672,7 +676,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
         ),
         const SizedBox(height: 12),
         if (_showsLoading)
-          const Center(child: CircularProgressIndicator())
+          const ShimmerMediaCardList(itemCount: 3)
         else if (_showsPage.items.isEmpty)
           const Center(
             child: Padding(
@@ -731,7 +735,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
         ),
         const SizedBox(height: 12),
         if (_moviesLoading)
-          const Center(child: CircularProgressIndicator())
+          const ShimmerMediaCardList(itemCount: 3)
         else if (_moviesPage.items.isEmpty)
           const Center(
             child: Padding(
@@ -795,7 +799,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
         ),
         const SizedBox(height: 12),
         if (_wlLoading)
-          const Center(child: CircularProgressIndicator())
+          const ShimmerMediaCardList(itemCount: 3)
         else if (_wlPage.items.isEmpty)
           const Center(
             child: Padding(
@@ -855,7 +859,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
     required bool allowRemoveFollower,
     required ValueChanged<int> onPageChanged,
   }) {
-    if (loading) return const Center(child: CircularProgressIndicator());
+    if (loading) return const ShimmerListSkeleton(itemCount: 4, scrollable: true);
     if (page.items.isEmpty) {
       return const Center(
         child: Text('No users in this list.', style: TextStyle(color: AppColors.textSecondary)),

@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/poster_image.dart';
 import '../widgets/rating_bar.dart';
+import '../widgets/shimmer.dart';
 import '../widgets/where_to_watch_card.dart';
 
 class MovieDetailScreen extends StatefulWidget {
@@ -113,7 +114,7 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
       appBar: LiquidGlassAppBar(title: Text(movie?.title ?? 'Movie')),
       body: LiquidGlassBackground(
         child: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const ShimmerDetailSkeleton()
             : movie == null
                 ? Center(child: Text(_error ?? 'Movie not found.'))
                 : RefreshIndicator(

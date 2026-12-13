@@ -6,6 +6,7 @@ import '../services/api_client.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/confirm_dialog.dart';
+import '../widgets/shimmer.dart';
 import 'activate_device_screen.dart';
 import 'auth_screens.dart';
 
@@ -282,7 +283,7 @@ class _ApiAppsScreenState extends State<ApiAppsScreen> {
                 ),
                 const SizedBox(height: 10),
                 if (_loading)
-                  const Center(child: CircularProgressIndicator())
+                  const ShimmerListSkeleton(itemCount: 3, padding: EdgeInsets.zero)
                 else if (_error != null)
                   Text(_error!, style: const TextStyle(color: AppColors.roseLight))
                 else if (_apps.isEmpty)

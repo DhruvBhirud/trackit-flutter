@@ -10,6 +10,7 @@ import '../widgets/liquid_glass.dart';
 import '../widgets/pagination_bar.dart';
 import '../widgets/poster_image.dart';
 import '../widgets/rating_bar.dart';
+import '../widgets/shimmer.dart';
 import '../widgets/where_to_watch_card.dart';
 
 class ShowDetailScreen extends StatefulWidget {
@@ -372,7 +373,7 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
       appBar: LiquidGlassAppBar(title: Text(show?.name ?? 'Show')),
       body: LiquidGlassBackground(
         child: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const ShimmerDetailSkeleton()
             : show == null
                 ? Center(child: Text(_error ?? 'Show not found.'))
                 : _buildBody(app, show),

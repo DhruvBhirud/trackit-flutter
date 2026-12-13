@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/pagination_bar.dart';
 import '../widgets/poster_image.dart';
+import '../widgets/shimmer.dart';
 import 'auth_screens.dart';
 import 'movie_detail_screen.dart';
 import 'show_detail_screen.dart';
@@ -138,7 +139,7 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
   Widget build(BuildContext context) {
     final app = AppStateScope.of(context);
     if (app.loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const ShimmerBootScreen();
     }
     if (app.user == null) {
       return Center(
@@ -210,10 +211,7 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
           ),
           const SizedBox(height: 16),
           if (_loading)
-            const Padding(
-              padding: EdgeInsets.all(24),
-              child: Center(child: CircularProgressIndicator()),
-            )
+            const ShimmerMediaCardList(itemCount: 3)
           else if (_error != null)
             Center(
               child: Padding(

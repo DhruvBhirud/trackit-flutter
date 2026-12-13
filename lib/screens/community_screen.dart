@@ -10,6 +10,7 @@ import '../widgets/follow_widgets.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/pagination_bar.dart';
 import '../widgets/poster_image.dart';
+import '../widgets/shimmer.dart';
 import 'auth_screens.dart';
 import 'movie_detail_screen.dart';
 import 'public_profile_screen.dart';
@@ -390,10 +391,10 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
         ),
       );
     }
-    return RefreshIndicator(
+    return RefreshIndicator.adaptive(
       onRefresh: _loadFeed,
       child: _feedLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const ShimmerListSkeleton(itemCount: 4, scrollable: true)
           : _feedError != null
               ? _CenterError(message: _feedError!, onRetry: _loadFeed)
               : _feedPage.items.isEmpty
@@ -541,10 +542,7 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
           ),
           const SizedBox(height: 12),
           if (_peopleLoading)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 28),
-              child: Center(child: CircularProgressIndicator()),
-            )
+            const ShimmerListSkeleton(itemCount: 4, padding: EdgeInsets.zero)
           else if (_peopleError != null)
             _CenterError(message: _peopleError!, onRetry: _loadPeople)
           else if (_peoplePage.items.isEmpty)
@@ -601,10 +599,10 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
       );
     }
 
-    return RefreshIndicator(
+    return RefreshIndicator.adaptive(
       onRefresh: _loadNotifications,
       child: _notificationsLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const ShimmerListSkeleton(itemCount: 4, scrollable: true)
           : _notificationsError != null
               ? _CenterError(message: _notificationsError!, onRetry: _loadNotifications)
               : ListView(

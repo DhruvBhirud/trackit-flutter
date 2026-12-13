@@ -10,6 +10,7 @@ import '../theme/app_theme.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/discover_card.dart';
 import '../widgets/liquid_glass.dart';
+import '../widgets/shimmer.dart';
 import 'auth_screens.dart';
 import 'community_screen.dart';
 import 'dashboard_screen.dart';
@@ -485,7 +486,10 @@ class _UniversalSearchSheetState extends State<_UniversalSearchSheet> {
           ),
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator())
+                ? const ShimmerMediaCardList(
+                    itemCount: 3,
+                    padding: EdgeInsets.all(16),
+                  )
                 : _error != null
                     ? Center(child: Text(_error!, style: const TextStyle(color: AppColors.roseLight)))
                     : _results.isEmpty
