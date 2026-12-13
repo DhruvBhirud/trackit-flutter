@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
 import '../models/models.dart';
@@ -218,30 +219,31 @@ class _MainShellState extends State<MainShell> {
       bottomNavigationBar: LiquidGlassDock(
         selectedIndex: _index,
         onDestinationSelected: _selectTab,
+        scrollController: _scrollControllers[_index],
         items: const [
           LiquidDockItem(
-            icon: Icons.tv_outlined,
-            selectedIcon: Icons.tv,
+            icon: CupertinoIcons.tv,
+            selectedIcon: CupertinoIcons.tv_fill,
             label: 'Shows',
           ),
           LiquidDockItem(
-            icon: Icons.movie_outlined,
-            selectedIcon: Icons.movie,
+            icon: CupertinoIcons.film,
+            selectedIcon: CupertinoIcons.film_fill,
             label: 'Movies',
           ),
           LiquidDockItem(
-            icon: Icons.explore_outlined,
-            selectedIcon: Icons.explore,
+            icon: CupertinoIcons.compass,
+            selectedIcon: CupertinoIcons.compass_fill,
             label: 'Discover',
           ),
           LiquidDockItem(
-            icon: Icons.bookmark_outline,
-            selectedIcon: Icons.bookmark,
+            icon: CupertinoIcons.bookmark,
+            selectedIcon: CupertinoIcons.bookmark_fill,
             label: 'Watchlist',
           ),
           LiquidDockItem(
-            icon: Icons.menu_rounded,
-            selectedIcon: Icons.menu_open_rounded,
+            icon: CupertinoIcons.ellipsis_circle,
+            selectedIcon: CupertinoIcons.ellipsis_circle_fill,
             label: 'More',
           ),
         ],

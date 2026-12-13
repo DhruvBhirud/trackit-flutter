@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../theme/app_theme.dart';
 
@@ -281,111 +282,72 @@ class LiquidDockItem {
   });
 }
 
-/// Floating iPhone-style Liquid Glass bottom navigation capsule with spring pill
-/// highlight, haptic taps, and active-tab scroll-to-top support.
+/// Floating iOS-style Liquid Glass bottom navigation bar with draggable
+/// refractive lens bubble, jelly squash-and-stretch physics, and haptic feedback.
 class LiquidGlassDock extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
   final List<LiquidDockItem> items;
+  final ScrollController? scrollController;
 
   const LiquidGlassDock({
     super.key,
     required this.selectedIndex,
     required this.onDestinationSelected,
     required this.items,
+    this.scrollController,
   });
 
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(14, 0, 14, (bottomInset > 0 ? bottomInset : 10)),
-      child: LiquidGlass(
-        borderRadius: 28,
-        blur: 24,
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-        borderOpacity: 0.18,
-        child: SizedBox(
-          height: 54,
-          child: Row(
-            children: [
-              for (int i = 0; i < items.length; i++)
-                Expanded(
-                  child: _LiquidDockButton(
-                    item: items[i],
-                    selected: selectedIndex == i,
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      onDestinationSelected(i);
-                    },
-                  ),
-                ),
-            ],
-          ),
-        ),
+    final extraBottom = (bottomInset - 6).clamp(0.0, double.infinity);
+    final hasGlassTheme = GlassTheme.maybeOf(context) != null;
+
+    final bar = Padding(
+      padding: EdgeInsets.only(bottom: extraBottom),
+      child: GlassTabBar.bottom(
+        selectedIndex: selectedIndex,
+        onTabSelected: (index) {
+          HapticFeedback.selectionClick();
+          onDestinationSelected(index);
+        },
+        scrollController: scrollController,
+        horizontalPadding: 14,
+        verticalPadding: 12,
+        barHeight: 62,
+        barBorderRadius: 32,
+        iconSize: 22,
+        labelFontSize: 10.5,
+        iconLabelSpacing: 3,
+        magnification: 1.18,
+        indicatorPinchStrength: 0.45,
+        indicatorJelly: IndicatorJellyPhysics.native,
+        indicatorLens: IndicatorLensOptics.native,
+        selectedIconColor: Colors.white,
+        selectedLabelColor: Colors.white,
+        unselectedIconColor: AppColors.textSecondary,
+        unselectedLabelColor: AppColors.textSecondary,
+        interactionGlowColor: AppColors.indigoLight,
+        glowBlurRadius: 24,
+        glowSpreadRadius: 4,
+        glowOpacity: 0.45,
+        tabs: [
+          for (final item in items)
+            GlassTab(
+              icon: Icon(item.icon),
+              activeIcon: Icon(item.selectedIcon),
+              label: item.label,
+              glowColor: AppColors.indigoLight,
+            ),
+        ],
       ),
     );
-  }
-}
 
-class _LiquidDockButton extends StatelessWidget {
-  final LiquidDockItem item;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _LiquidDockButton({
-    required this.item,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 240),
-        curve: Curves.easeOutCubic,
-        margin: const EdgeInsets.symmetric(horizontal: 2),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          gradient: selected
-              ? LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    AppColors.indigo.withValues(alpha: 0.42),
-                    AppColors.cyan.withValues(alpha: 0.24),
-                  ],
-                )
-              : null,
-          border: selected
-              ? Border.all(color: Colors.white.withValues(alpha: 0.20), width: 0.8)
-              : null,
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              selected ? item.selectedIcon : item.icon,
-              size: 20,
-              color: selected ? Colors.white : AppColors.textSecondary,
-            ),
-            const SizedBox(height: 2),
-            Text(
-              item.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: selected ? Colors.white : AppColors.textSecondary,
-              ),
-            ),
-          ],
-        ),
-      ),
+    if (hasGlassTheme) return bar;
+    return GlassTheme(
+      data: const GlassThemeData.ios27(brightness: Brightness.dark),
+      child: bar,
     );
   }
 }

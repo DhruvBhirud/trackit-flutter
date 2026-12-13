@@ -10,6 +10,7 @@ dependencies:
   flutter:
     sdk: flutter
   cupertino_icons: ^1.0.8
+  liquid_glass_widgets: ^1.28.0
   http: ^1.2.2
   shared_preferences: ^2.3.3
   cached_network_image: ^3.4.1

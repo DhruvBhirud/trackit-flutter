@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import 'screens/auth_screens.dart';
 import 'screens/main_shell.dart';
 import 'state/app_state.dart';
 import 'theme/app_theme.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await LiquidGlassWidgets.initialize();
   runApp(const TrackItApp());
 }
 
@@ -54,7 +56,10 @@ class _TrackItAppState extends State<TrackItApp> {
   Widget build(BuildContext context) {
     return AppStateScope(
       appState: _appState,
-      child: MaterialApp(
+      child: LiquidGlassWidgets.wrap(
+        brightnessResolver: Theme.maybeBrightnessOf,
+        theme: const GlassThemeData.ios27(brightness: Brightness.dark),
+        child: MaterialApp(
         navigatorKey: _navigatorKey,
         title: 'TrackIT',
         debugShowCheckedModeBanner: false,
@@ -83,6 +88,7 @@ class _TrackItAppState extends State<TrackItApp> {
             );
           },
         ),
+      ),
       ),
     );
   }

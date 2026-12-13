@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' show GlassTabBar;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trackit_flutter/config/app_config.dart';
 import 'package:trackit_flutter/main.dart';
@@ -378,7 +379,7 @@ void main() {
       );
     });
 
-    testWidgets('LiquidGlassDock switches tabs and renders BackdropFilter glass surfaces',
+    testWidgets('LiquidGlassDock switches tabs on tap & horizontal bubble swipe with GlassTabBar',
         (WidgetTester tester) async {
       int selected = 0;
       await tester.pumpWidget(
@@ -399,6 +400,7 @@ void main() {
                 items: const [
                   LiquidDockItem(icon: Icons.tv_outlined, selectedIcon: Icons.tv, label: 'Shows'),
                   LiquidDockItem(icon: Icons.movie_outlined, selectedIcon: Icons.movie, label: 'Movies'),
+                  LiquidDockItem(icon: Icons.explore_outlined, selectedIcon: Icons.explore, label: 'Discover'),
                 ],
               ),
             ),
@@ -406,12 +408,17 @@ void main() {
         ),
       );
 
-      expect(find.byType(BackdropFilter), findsWidgets);
+      expect(find.byType(GlassTabBar), findsOneWidget);
       expect(find.text('Glass Body'), findsOneWidget);
 
-      await tester.tap(find.text('Movies'));
+      await tester.tap(find.text('Movies').first);
       await tester.pumpAndSettle();
       expect(selected, 1);
+
+      // Swiping horizontally across the dock shifts the liquid bubble right toward 'Discover'.
+      await tester.drag(find.byType(LiquidGlassDock), const Offset(180, 0));
+      await tester.pumpAndSettle();
+      expect(selected, 2);
     });
   });
 
