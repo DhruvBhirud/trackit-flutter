@@ -12,11 +12,9 @@ class DiscoverCard extends StatelessWidget {
   final SearchResult item;
   final bool showTypeBadge;
   final bool showReleaseDate;
-  final bool importing;
   final bool marking;
   final bool watched;
   final bool watchlistBusy;
-  final VoidCallback onImport;
   final VoidCallback? onMarkShortcut;
   final VoidCallback? onToggleWatchlist;
   final VoidCallback? onViewDetail;
@@ -26,11 +24,9 @@ class DiscoverCard extends StatelessWidget {
     required this.item,
     this.showTypeBadge = false,
     this.showReleaseDate = false,
-    this.importing = false,
     this.marking = false,
     this.watched = false,
     this.watchlistBusy = false,
-    required this.onImport,
     this.onMarkShortcut,
     this.onToggleWatchlist,
     this.onViewDetail,
@@ -51,7 +47,7 @@ class DiscoverCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           GestureDetector(
-            onTap: item.localId != null ? onViewDetail : null,
+            onTap: onViewDetail,
             child: PosterImage(
               path: item.posterPath,
               width: 76,
@@ -122,7 +118,7 @@ class DiscoverCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 GestureDetector(
-                  onTap: item.localId != null ? onViewDetail : null,
+                  onTap: onViewDetail,
                   child: Text(
                     item.title,
                     maxLines: 1,
@@ -148,44 +144,21 @@ class DiscoverCard extends StatelessWidget {
                   spacing: 6,
                   runSpacing: 6,
                   children: [
-                    if (item.localId != null)
-                      OutlinedButton.icon(
-                        onPressed: onViewDetail,
-                        icon: const Icon(Icons.open_in_new, size: 13),
-                        label: const Text('View', style: TextStyle(fontSize: 11)),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          side: const BorderSide(color: AppColors.borderStrong),
-                          foregroundColor: AppColors.textPrimary,
-                        ),
-                      )
-                    else
-                      ElevatedButton.icon(
-                        onPressed: (importing || marking) ? null : onImport,
-                        icon: importing
-                            ? const SizedBox(
-                                width: 12,
-                                height: 12,
-                                child: CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : const Icon(Icons.download, size: 13),
-                        label: Text(
-                          importing ? 'Importing...' : 'Import & Track',
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          backgroundColor: AppColors.surfaceHighlight,
-                          foregroundColor: Colors.white,
-                        ),
+                    OutlinedButton.icon(
+                      onPressed: onViewDetail,
+                      icon: const Icon(Icons.open_in_new, size: 13),
+                      label: const Text('View', style: TextStyle(fontSize: 11)),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        side: const BorderSide(color: AppColors.borderStrong),
+                        foregroundColor: AppColors.textPrimary,
                       ),
+                    ),
                     if (onMarkShortcut != null && !isFutureRelease)
                       ElevatedButton.icon(
-                        onPressed: (importing || marking) ? null : onMarkShortcut,
+                        onPressed: marking ? null : onMarkShortcut,
                         icon: Icon(
                           item.mediaType == 'movie' ? Icons.check : Icons.done_all,
                           size: 13,
@@ -210,9 +183,7 @@ class DiscoverCard extends StatelessWidget {
                       ),
                     if (onToggleWatchlist != null)
                       OutlinedButton.icon(
-                        onPressed: (importing || marking || watchlistBusy)
-                            ? null
-                            : onToggleWatchlist,
+                        onPressed: (marking || watchlistBusy) ? null : onToggleWatchlist,
                         icon: Icon(
                           inWatchlist ? Icons.bookmark : Icons.bookmark_border,
                           size: 13,

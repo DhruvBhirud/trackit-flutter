@@ -4,11 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../models/models.dart';
-import '../screens/auth_screens.dart';
 import '../screens/movie_detail_screen.dart';
 import '../screens/show_detail_screen.dart';
-import '../services/api_client.dart';
-import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import 'liquid_glass.dart';
 import 'poster_image.dart';
@@ -34,8 +31,6 @@ class TitleExtrasSection extends StatefulWidget {
 }
 
 class _TitleExtrasSectionState extends State<TitleExtrasSection> {
-  int? _openingTmdbId;
-
   Future<void> _openTrailer(TrailerVideo video) async {
     final uri = Uri.tryParse(video.url);
     if (uri != null) {
@@ -44,55 +39,22 @@ class _TitleExtrasSectionState extends State<TitleExtrasSection> {
   }
 
   Future<void> _openSimilar(SearchResult item) async {
-    if (_openingTmdbId != null) return;
-    final navigator = Navigator.of(context);
     final isMovie = item.mediaType == 'movie' ||
         (item.mediaType.isEmpty && widget.mediaType == 'movie');
 
-    if (item.localId != null) {
-      await navigator.push(
-        MaterialPageRoute(
-          builder: (_) => isMovie
-              ? MovieDetailScreen(movieId: item.localId!)
-              : ShowDetailScreen(showId: item.localId!),
-        ),
-      );
-      return;
-    }
-
-    final app = AppStateScope.of(context);
-    if (!app.isLoggedIn) {
-      await navigator.push(MaterialPageRoute(builder: (_) => const LoginScreen()));
-      return;
-    }
-
-    setState(() => _openingTmdbId = item.tmdbId);
-    try {
-      final int localId;
-      if (isMovie) {
-        localId = (await app.api.importMovie(item.tmdbId)).id;
-      } else {
-        localId = (await app.api.importShow(item.tmdbId)).id;
-      }
-      if (!mounted) return;
-      await navigator.push(
-        MaterialPageRoute(
-          builder: (_) => isMovie
-              ? MovieDetailScreen(movieId: localId)
-              : ShowDetailScreen(showId: localId),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(ApiException.readable(e)),
-          backgroundColor: AppColors.rose,
-        ),
-      );
-    } finally {
-      if (mounted) setState(() => _openingTmdbId = null);
-    }
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => isMovie
+            ? MovieDetailScreen(
+                movieId: item.localId,
+                tmdbId: item.localId == null ? item.tmdbId : null,
+              )
+            : ShowDetailScreen(
+                showId: item.localId,
+                tmdbId: item.localId == null ? item.tmdbId : null,
+              ),
+      ),
+    );
   }
 
   @override
@@ -356,7 +318,6 @@ class _TitleExtrasSectionState extends State<TitleExtrasSection> {
                     separatorBuilder: (_, _) => const SizedBox(width: 10),
                     itemBuilder: (context, idx) {
                       final item = widget.similar[idx];
-                      final isBusy = _openingTmdbId == item.tmdbId;
                       return GestureDetector(
                         onTap: () => _openSimilar(item),
                         child: Container(
@@ -383,7 +344,7 @@ class _TitleExtrasSectionState extends State<TitleExtrasSection> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      isBusy ? 'Opening...' : item.title,
+                                      item.title,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(

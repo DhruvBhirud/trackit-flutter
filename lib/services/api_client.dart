@@ -401,10 +401,28 @@ class TrackItApiClient {
     return Movie.fromJson(data);
   }
 
+  Future<Movie> getMovieByTmdb(int tmdbId) async {
+    final data = await _request(
+      'GET',
+      '/catalog/tmdb/movies/$tmdbId',
+      cacheTtl: const Duration(minutes: 2),
+    ) as Map<String, dynamic>;
+    return Movie.fromJson(data);
+  }
+
   Future<ShowDetail> getShow(int showId) async {
     final data = await _request(
       'GET',
       '/catalog/shows/$showId',
+      cacheTtl: const Duration(minutes: 2),
+    ) as Map<String, dynamic>;
+    return ShowDetail.fromJson(data);
+  }
+
+  Future<ShowDetail> getShowByTmdb(int tmdbId) async {
+    final data = await _request(
+      'GET',
+      '/catalog/tmdb/shows/$tmdbId',
       cacheTtl: const Duration(minutes: 2),
     ) as Map<String, dynamic>;
     return ShowDetail.fromJson(data);

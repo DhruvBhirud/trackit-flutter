@@ -45,7 +45,6 @@ class _MoviesScreenState extends State<MoviesScreen> {
 
   final BusyTracker<int> _rewatchIds = BusyTracker<int>();
   final BusyTracker<int> _watchlistMovieIds = BusyTracker<int>();
-  final BusyTracker<int> _importingTmdbIds = BusyTracker<int>();
   final BusyTracker<int> _watchingTmdbIds = BusyTracker<int>();
   final BusyTracker<int> _watchlistTmdbIds = BusyTracker<int>();
 
@@ -228,25 +227,6 @@ class _MoviesScreenState extends State<MoviesScreen> {
     }
   }
 
-  Future<void> _importDiscoverMovie(SearchResult item) async {
-    if (_importingTmdbIds.has(item.tmdbId)) return;
-    if (!_requireLogin()) return;
-    setState(() => _importingTmdbIds.add(item.tmdbId));
-    try {
-      final movie = await AppStateScope.of(context).api.importMovie(item.tmdbId);
-      if (!mounted) return;
-      setState(() {
-        _discoverMovies = _discoverMovies
-            .map((d) => d.tmdbId == item.tmdbId ? d.copyWith(localId: movie.id) : d)
-            .toList();
-      });
-    } catch (e) {
-      _showSnack(ApiException.readable(e), error: true);
-    } finally {
-      if (mounted) setState(() => _importingTmdbIds.remove(item.tmdbId));
-    }
-  }
-
   Future<void> _watchFromDiscover(SearchResult item) async {
     if (_watchingTmdbIds.has(item.tmdbId)) return;
     if (!_requireLogin()) return;
@@ -301,6 +281,27 @@ class _MoviesScreenState extends State<MoviesScreen> {
   void _openMovieDetail(int movieId) {
     Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => MovieDetailScreen(movieId: movieId)))
+        .then((_) => _loadMyMovies());
+  }
+
+  void _openDiscoverMovieDetail(SearchResult item) {
+    Navigator.of(context)
+        .push(
+          MaterialPageRoute(
+            builder: (_) => MovieDetailScreen(
+              movieId: item.localId,
+              tmdbId: item.localId == null ? item.tmdbId : null,
+              onResolvedLocalId: (localId) {
+                if (!mounted) return;
+                setState(() {
+                  _discoverMovies = _discoverMovies
+                      .map((d) => d.tmdbId == item.tmdbId ? d.copyWith(localId: localId) : d)
+                      .toList();
+                });
+              },
+            ),
+          ),
+        )
         .then((_) => _loadMyMovies());
   }
 
@@ -476,13 +477,11 @@ class _MoviesScreenState extends State<MoviesScreen> {
                 child: DiscoverCard(
                   item: item,
                   showReleaseDate: _discoverCategory == 'upcoming',
-                  importing: _importingTmdbIds.has(item.tmdbId),
                   marking: _watchingTmdbIds.has(item.tmdbId),
                   watchlistBusy: _watchlistTmdbIds.has(item.tmdbId),
-                  onImport: () => _importDiscoverMovie(item),
                   onMarkShortcut: () => _watchFromDiscover(item),
                   onToggleWatchlist: () => _toggleDiscoverWatchlist(item),
-                  onViewDetail: item.localId != null ? () => _openMovieDetail(item.localId!) : null,
+                  onViewDetail: () => _openDiscoverMovieDetail(item),
                 ),
               ),
         ],

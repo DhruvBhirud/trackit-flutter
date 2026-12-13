@@ -128,7 +128,7 @@ void main() {
               item: futureItem,
               showTypeBadge: true,
               showReleaseDate: true,
-              onImport: () {},
+              onViewDetail: () {},
               onMarkShortcut: () {},
               onToggleWatchlist: () {},
             ),
@@ -138,6 +138,8 @@ void main() {
 
       expect(find.text('Future Odyssey'), findsOneWidget);
       expect(find.text('Aug 15, 2099'), findsOneWidget);
+      expect(find.text('View'), findsOneWidget);
+      expect(find.text('Import & Track'), findsNothing);
       expect(find.text('Mark Watched'), findsNothing);
     });
 

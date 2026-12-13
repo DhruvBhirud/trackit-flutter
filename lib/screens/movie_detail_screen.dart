@@ -14,8 +14,16 @@ import '../widgets/title_extras_section.dart';
 import '../widgets/where_to_watch_card.dart';
 
 class MovieDetailScreen extends StatefulWidget {
-  final int movieId;
-  const MovieDetailScreen({super.key, required this.movieId});
+  final int? movieId;
+  final int? tmdbId;
+  final ValueChanged<int>? onResolvedLocalId;
+
+  const MovieDetailScreen({
+    super.key,
+    this.movieId,
+    this.tmdbId,
+    this.onResolvedLocalId,
+  }) : assert(movieId != null || tmdbId != null);
 
   @override
   State<MovieDetailScreen> createState() => _MovieDetailScreenState();
@@ -29,6 +37,8 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
   String? _error;
   bool _loadedOnce = false;
 
+  int? get _resolvedMovieId => _movie?.id ?? widget.movieId;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -41,21 +51,37 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
   Future<void> _loadInitial() async {
     final app = AppStateScope.of(context);
     try {
-      final movieFut = app.api.getMovie(widget.movieId);
-      final statusFut = app.user != null
-          ? app.api.getMovieStatus(widget.movieId).catchError((_) => const MovieUserStatus(watched: false, plays: 0))
-          : Future<MovieUserStatus?>.value(null);
-      final results = await Future.wait([movieFut, statusFut]);
+      final Movie movie;
+      MovieUserStatus? status;
+      if (widget.movieId != null) {
+        final movieFut = app.api.getMovie(widget.movieId!);
+        final statusFut = app.user != null
+            ? app.api
+                .getMovieStatus(widget.movieId!)
+                .catchError((_) => const MovieUserStatus(watched: false, plays: 0))
+            : Future<MovieUserStatus?>.value(null);
+        final results = await Future.wait([movieFut, statusFut]);
+        movie = results[0] as Movie;
+        status = results[1] as MovieUserStatus?;
+      } else {
+        movie = await app.api.getMovieByTmdb(widget.tmdbId!);
+        widget.onResolvedLocalId?.call(movie.id);
+        if (app.user != null) {
+          status = await app.api
+              .getMovieStatus(movie.id)
+              .catchError((_) => const MovieUserStatus(watched: false, plays: 0));
+        }
+      }
       if (!mounted) return;
       setState(() {
-        _movie = results[0] as Movie;
-        _status = results[1] as MovieUserStatus?;
+        _movie = movie;
+        _status = status;
         _loading = false;
       });
     } catch (e) {
       if (mounted) {
         setState(() {
-          _error = e.toString();
+          _error = ApiException.readable(e);
           _loading = false;
         });
       }
@@ -64,19 +90,22 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
 
   Future<void> _refreshStatus() async {
     final app = AppStateScope.of(context);
-    if (app.user == null) return;
-    final st = await app.api.getMovieStatus(widget.movieId);
+    final movieId = _resolvedMovieId;
+    if (app.user == null || movieId == null) return;
+    final st = await app.api.getMovieStatus(movieId);
     if (mounted) setState(() => _status = st);
   }
 
   Future<void> _logWatch({DateTime? watchedAt}) async {
+    final movieId = _resolvedMovieId;
+    if (movieId == null) return;
     final app = AppStateScope.of(context);
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      await app.api.watchMovie(widget.movieId, watchedAt: watchedAt);
+      await app.api.watchMovie(movieId, watchedAt: watchedAt);
       await _refreshStatus();
     } on ApiException catch (e) {
       setState(() => _error = e.message);

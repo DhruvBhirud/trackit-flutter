@@ -290,7 +290,6 @@ class _UniversalSearchSheetState extends State<_UniversalSearchSheet> {
   bool _loading = false;
   String? _error;
 
-  final BusyTracker<String> _importingKeys = BusyTracker<String>();
   final BusyTracker<String> _markingKeys = BusyTracker<String>();
   final BusyTracker<String> _watchlistKeys = BusyTracker<String>();
   final Set<String> _watchedKeys = <String>{};
@@ -345,33 +344,6 @@ class _UniversalSearchSheetState extends State<_UniversalSearchSheet> {
     if (AppStateScope.of(context).isLoggedIn) return true;
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginScreen()));
     return false;
-  }
-
-  Future<void> _import(SearchResult item) async {
-    final k = _key(item);
-    if (_importingKeys.has(k) || !_requireLogin()) return;
-    setState(() => _importingKeys.add(k));
-    try {
-      final api = AppStateScope.of(context).api;
-      final localId = item.mediaType == 'tv'
-          ? (await api.importShow(item.tmdbId)).id
-          : (await api.importMovie(item.tmdbId)).id;
-      if (mounted) {
-        setState(() {
-          _results = _results
-              .map((r) => _key(r) == k ? r.copyWith(localId: localId) : r)
-              .toList();
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(ApiException.readable(e)), backgroundColor: AppColors.rose),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _importingKeys.remove(k));
-    }
   }
 
   Future<void> _mark(SearchResult item) async {
@@ -511,24 +483,37 @@ class _UniversalSearchSheetState extends State<_UniversalSearchSheet> {
                                 child: DiscoverCard(
                                   item: item,
                                   showTypeBadge: true,
-                                  importing: _importingKeys.has(k),
                                   marking: _markingKeys.has(k),
                                   watched: _watchedKeys.contains(k),
                                   watchlistBusy: _watchlistKeys.has(k),
-                                  onImport: () => _import(item),
                                   onMarkShortcut: () => _mark(item),
                                   onToggleWatchlist: () => _toggleWatchlist(item),
-                                  onViewDetail: item.localId == null
-                                      ? null
-                                      : () {
-                                          Navigator.of(context).push(
-                                            MaterialPageRoute(
-                                              builder: (_) => item.mediaType == 'tv'
-                                                  ? ShowDetailScreen(showId: item.localId!)
-                                                  : MovieDetailScreen(movieId: item.localId!),
-                                            ),
-                                          );
-                                        },
+                                  onViewDetail: () {
+                                    void updateLocal(int localId) {
+                                      if (!mounted) return;
+                                      setState(() {
+                                        _results = _results
+                                            .map((r) => _key(r) == k ? r.copyWith(localId: localId) : r)
+                                            .toList();
+                                      });
+                                    }
+
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => item.mediaType == 'tv'
+                                            ? ShowDetailScreen(
+                                                showId: item.localId,
+                                                tmdbId: item.localId == null ? item.tmdbId : null,
+                                                onResolvedLocalId: updateLocal,
+                                              )
+                                            : MovieDetailScreen(
+                                                movieId: item.localId,
+                                                tmdbId: item.localId == null ? item.tmdbId : null,
+                                                onResolvedLocalId: updateLocal,
+                                              ),
+                                      ),
+                                    );
+                                  },
                                 ),
                               );
                             },

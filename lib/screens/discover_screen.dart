@@ -89,7 +89,6 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   bool _discoverLoading = true;
   String? _discoverError;
 
-  final BusyTracker<String> _importingKeys = BusyTracker<String>();
   final BusyTracker<String> _markingKeys = BusyTracker<String>();
   final BusyTracker<String> _watchlistKeys = BusyTracker<String>();
   final Set<String> _watchedKeys = <String>{};
@@ -309,26 +308,6 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     });
   }
 
-  Future<void> _importItem(SearchResult item) async {
-    final key = _itemKey(item);
-    if (_importingKeys.has(key)) return;
-    if (!_requireLogin()) return;
-    setState(() => _importingKeys.add(key));
-    try {
-      final api = AppStateScope.of(context).api;
-      final localId = item.mediaType == 'tv'
-          ? (await api.importShow(item.tmdbId)).id
-          : (await api.importMovie(item.tmdbId)).id;
-      if (mounted) {
-        _patchResult(item.copyWith(localId: localId));
-      }
-    } catch (e) {
-      _showSnack(ApiException.readable(e), error: true);
-    } finally {
-      if (mounted) setState(() => _importingKeys.remove(key));
-    }
-  }
-
   Future<void> _markShortcut(SearchResult item) async {
     final key = _itemKey(item);
     if (_markingKeys.has(key)) return;
@@ -390,14 +369,29 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   }
 
   void _openDetail(SearchResult item) {
-    if (item.localId == null) return;
     if (item.mediaType == 'tv') {
       Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => ShowDetailScreen(showId: item.localId!)),
+        MaterialPageRoute(
+          builder: (_) => ShowDetailScreen(
+            showId: item.localId,
+            tmdbId: item.localId == null ? item.tmdbId : null,
+            onResolvedLocalId: (localId) {
+              if (mounted) _patchResult(item.copyWith(localId: localId));
+            },
+          ),
+        ),
       );
     } else {
       Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => MovieDetailScreen(movieId: item.localId!)),
+        MaterialPageRoute(
+          builder: (_) => MovieDetailScreen(
+            movieId: item.localId,
+            tmdbId: item.localId == null ? item.tmdbId : null,
+            onResolvedLocalId: (localId) {
+              if (mounted) _patchResult(item.copyWith(localId: localId));
+            },
+          ),
+        ),
       );
     }
   }
@@ -422,14 +416,12 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
         item: item,
         showTypeBadge: showType,
         showReleaseDate: showRelease,
-        importing: _importingKeys.has(k),
         marking: _markingKeys.has(k),
         watched: _watchedKeys.contains(k),
         watchlistBusy: _watchlistKeys.has(k),
-        onImport: () => _importItem(item),
         onMarkShortcut: () => _markShortcut(item),
         onToggleWatchlist: () => _toggleWatchlist(item),
-        onViewDetail: item.localId != null ? () => _openDetail(item) : null,
+        onViewDetail: () => _openDetail(item),
       ),
     );
   }

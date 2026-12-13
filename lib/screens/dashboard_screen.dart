@@ -55,7 +55,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
   final BusyTracker<int> _hidingShowIds = BusyTracker<int>();
   final BusyTracker<int> _markingShowIds = BusyTracker<int>();
   final BusyTracker<int> _watchlistShowIds = BusyTracker<int>();
-  final BusyTracker<int> _importingTmdbIds = BusyTracker<int>();
   final BusyTracker<int> _markingTmdbIds = BusyTracker<int>();
   final BusyTracker<int> _watchlistTmdbIds = BusyTracker<int>();
 
@@ -350,26 +349,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-  Future<void> _importDiscoverShow(SearchResult item) async {
-    if (_importingTmdbIds.has(item.tmdbId)) return;
-    if (!_requireLogin()) return;
-    setState(() => _importingTmdbIds.add(item.tmdbId));
-    try {
-      final show = await AppStateScope.of(context).api.importShow(item.tmdbId);
-      if (!mounted) return;
-      setState(() {
-        _discoverShows = _discoverShows
-            .map((d) => d.tmdbId == item.tmdbId ? d.copyWith(localId: show.id) : d)
-            .toList();
-      });
-      await _loadMyShows(forceRefresh: true);
-    } catch (e) {
-      _showSnack(ApiException.readable(e), error: true);
-    } finally {
-      if (mounted) setState(() => _importingTmdbIds.remove(item.tmdbId));
-    }
-  }
-
   Future<void> _markAllFromDiscover(SearchResult item) async {
     if (_markingTmdbIds.has(item.tmdbId)) return;
     if (!_requireLogin()) return;
@@ -436,6 +415,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void _openShowDetail(int showId) {
     Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => ShowDetailScreen(showId: showId)))
+        .then((_) {
+      if (mounted) {
+        _loadUpNext(forceRefresh: true);
+        _loadMyShows(forceRefresh: true);
+      }
+    });
+  }
+
+  void _openDiscoverShowDetail(SearchResult item) {
+    Navigator.of(context)
+        .push(
+      MaterialPageRoute(
+        builder: (_) => ShowDetailScreen(
+          showId: item.localId,
+          tmdbId: item.localId == null ? item.tmdbId : null,
+          onResolvedLocalId: (localId) {
+            if (!mounted) return;
+            setState(() {
+              _discoverShows = _discoverShows
+                  .map((d) => d.tmdbId == item.tmdbId ? d.copyWith(localId: localId) : d)
+                  .toList();
+            });
+          },
+        ),
+      ),
+    )
         .then((_) {
       if (mounted) {
         _loadUpNext(forceRefresh: true);
@@ -789,13 +794,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 child: DiscoverCard(
                   item: item,
                   showReleaseDate: _discoverCategory == 'upcoming',
-                  importing: _importingTmdbIds.has(item.tmdbId),
                   marking: _markingTmdbIds.has(item.tmdbId),
                   watchlistBusy: _watchlistTmdbIds.has(item.tmdbId),
-                  onImport: () => _importDiscoverShow(item),
                   onMarkShortcut: () => _markAllFromDiscover(item),
                   onToggleWatchlist: () => _toggleDiscoverWatchlist(item),
-                  onViewDetail: item.localId != null ? () => _openShowDetail(item.localId!) : null,
+                  onViewDetail: () => _openDiscoverShowDetail(item),
                 ),
               ),
         ],

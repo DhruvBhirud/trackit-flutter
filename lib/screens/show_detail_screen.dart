@@ -17,8 +17,16 @@ import '../widgets/title_extras_section.dart';
 import '../widgets/where_to_watch_card.dart';
 
 class ShowDetailScreen extends StatefulWidget {
-  final int showId;
-  const ShowDetailScreen({super.key, required this.showId});
+  final int? showId;
+  final int? tmdbId;
+  final ValueChanged<int>? onResolvedLocalId;
+
+  const ShowDetailScreen({
+    super.key,
+    this.showId,
+    this.tmdbId,
+    this.onResolvedLocalId,
+  }) : assert(showId != null || tmdbId != null);
 
   @override
   State<ShowDetailScreen> createState() => _ShowDetailScreenState();
@@ -38,6 +46,8 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
   String? _error;
   bool _loadedOnce = false;
 
+  int? get _resolvedShowId => _show?.id ?? widget.showId;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -50,15 +60,28 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
   Future<void> _loadInitial() async {
     final app = AppStateScope.of(context);
     try {
-      final showFut = app.api.getShow(widget.showId);
-      final progFut = app.user != null
-          ? app.api
-              .getShowProgress(widget.showId)
+      final ShowDetail show;
+      ShowProgress? prog;
+      if (widget.showId != null) {
+        final showFut = app.api.getShow(widget.showId!);
+        final progFut = app.user != null
+            ? app.api
+                .getShowProgress(widget.showId!)
+                .then<ShowProgress?>((value) => value)
+                .catchError((_) => null)
+            : Future<ShowProgress?>.value(null);
+        show = await showFut;
+        prog = await progFut;
+      } else {
+        show = await app.api.getShowByTmdb(widget.tmdbId!);
+        widget.onResolvedLocalId?.call(show.id);
+        if (app.user != null) {
+          prog = await app.api
+              .getShowProgress(show.id)
               .then<ShowProgress?>((value) => value)
-              .catchError((_) => null)
-          : Future<ShowProgress?>.value(null);
-      final show = await showFut;
-      final prog = await progFut;
+              .catchError((_) => null);
+        }
+      }
       if (!mounted) return;
       final nonSpecials = show.seasons.where((s) => s.tmdbSeasonNumber > 0).toList();
       setState(() {
@@ -77,7 +100,7 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _error = e.toString();
+          _error = ApiException.readable(e);
           _loading = false;
         });
       }
@@ -86,8 +109,9 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
 
   Future<void> _refreshProgress() async {
     final app = AppStateScope.of(context);
-    if (app.user == null) return;
-    final prog = await app.api.getShowProgress(widget.showId);
+    final showId = _resolvedShowId;
+    if (app.user == null || showId == null) return;
+    final prog = await app.api.getShowProgress(showId);
     if (!mounted) return;
     setState(() {
       _progress = prog;
@@ -861,7 +885,7 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
           const SizedBox(height: 6),
           ContentSuitabilityPanel(
             mediaType: 'show',
-            itemId: widget.showId,
+            itemId: _resolvedShowId!,
             season: ep.seasonNumber,
             episode: ep.episodeNumber,
             region: app.watchRegion,
