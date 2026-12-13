@@ -73,6 +73,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   String _theme = '';
   String _sort = 'popular'; // popular | top_rated | newest | soonest
   bool _parentSafeOnly = false;
+  bool _mySubscriptionsOnly = false;
   int _page = 1;
 
   CatalogGenres _genres = const CatalogGenres(movie: [], tv: []);
@@ -235,6 +236,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
           sort: _sort,
           parentSafe: _parentSafeOnly,
           certCountry: certCountry,
+          mySubscriptions: _mySubscriptionsOnly,
           page: _page,
           limit: 12,
         ));
@@ -249,6 +251,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
           sort: _sort,
           parentSafe: _parentSafeOnly,
           certCountry: certCountry,
+          mySubscriptions: _mySubscriptionsOnly,
           page: _page,
           limit: 12,
         ));
@@ -705,6 +708,27 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                       _loadDiscover();
                     },
                   ),
+                  if ((AppStateScope.of(context).user?.streamingSubscriptions.isNotEmpty == true)) ...[
+                    const SizedBox(width: 8),
+                    FilterChip(
+                      avatar: Icon(
+                        Icons.play_circle_outline,
+                        size: 15,
+                        color: _mySubscriptionsOnly
+                            ? AppColors.indigoLight
+                            : AppColors.textSecondary,
+                      ),
+                      label: const Text('My Subscriptions'),
+                      selected: _mySubscriptionsOnly,
+                      onSelected: (selected) {
+                        setState(() {
+                          _mySubscriptionsOnly = selected;
+                          _page = 1;
+                        });
+                        _loadDiscover();
+                      },
+                    ),
+                  ],
                 ],
               ),
             ),

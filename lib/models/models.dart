@@ -14,6 +14,8 @@ class User {
   final bool isPrivate;
   final bool notifyNewEpisodes;
   final bool notifyMovieReleases;
+  final String watchRegion;
+  final List<WatchProviderItem> streamingSubscriptions;
   final bool hasCustomTmdbApiKey;
   final String? tmdbApiKeyMasked;
   final String createdAt;
@@ -28,6 +30,8 @@ class User {
     required this.isPrivate,
     this.notifyNewEpisodes = true,
     this.notifyMovieReleases = true,
+    this.watchRegion = 'US',
+    this.streamingSubscriptions = const [],
     required this.hasCustomTmdbApiKey,
     this.tmdbApiKeyMasked,
     required this.createdAt,
@@ -43,6 +47,11 @@ class User {
         isPrivate: _asBool(j['is_private']),
         notifyNewEpisodes: _asBool(j['notify_new_episodes'], fallback: true),
         notifyMovieReleases: _asBool(j['notify_movie_releases'], fallback: true),
+        watchRegion: _asString(j['watch_region'], fallback: 'US'),
+        streamingSubscriptions: ((j['streaming_subscriptions'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(WatchProviderItem.fromJson)
+            .toList(),
         hasCustomTmdbApiKey: _asBool(j['has_custom_tmdb_api_key']),
         tmdbApiKeyMasked: _asNullableString(j['tmdb_api_key_masked']),
         createdAt: _asString(j['created_at']),
@@ -58,6 +67,14 @@ class User {
         'is_private': isPrivate,
         'notify_new_episodes': notifyNewEpisodes,
         'notify_movie_releases': notifyMovieReleases,
+        'watch_region': watchRegion,
+        'streaming_subscriptions': streamingSubscriptions
+            .map((s) => {
+                  'provider_id': s.providerId,
+                  'provider_name': s.providerName,
+                  'logo_path': s.logoPath,
+                })
+            .toList(),
         'has_custom_tmdb_api_key': hasCustomTmdbApiKey,
         'tmdb_api_key_masked': tmdbApiKeyMasked,
         'created_at': createdAt,

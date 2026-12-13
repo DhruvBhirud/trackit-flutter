@@ -1238,4 +1238,80 @@ void main() {
       expect(calls, ['GET /api/v1/stats/me', 'GET /api/v1/stats/me/year/2025']);
     });
   });
+
+  group('User Streaming Subscriptions API & Models', () {
+    test('ApiClient lists providers, saves subscriptions on /auth/me, and filters discover',
+        () async {
+      final calls = <String>[];
+      final client = MockClient((request) async {
+        calls.add('${request.method} ${request.url.path}${request.url.hasQuery ? '?${request.url.query}' : ''}');
+        if (request.url.path == '/api/v1/catalog/providers') {
+          return http.Response(
+            jsonEncode([
+              {
+                'provider_id': 8,
+                'provider_name': 'Netflix',
+                'logo_path': '/netflix.jpg',
+                'display_priority': 1,
+              },
+              {
+                'provider_id': 122,
+                'provider_name': 'JioHotstar',
+                'logo_path': '/hotstar.jpg',
+                'display_priority': 3,
+              },
+            ]),
+            200,
+          );
+        }
+        if (request.url.path == '/api/v1/auth/me' && request.method == 'PATCH') {
+          return http.Response(
+            jsonEncode({
+              'id': 1,
+              'username': 'alice',
+              'email': 'alice@example.com',
+              'display_name': 'Alice',
+              'timezone': 'UTC',
+              'date_format': 'mdy',
+              'is_private': false,
+              'notify_new_episodes': true,
+              'notify_movie_releases': true,
+              'watch_region': 'IN',
+              'streaming_subscriptions': [
+                {'provider_id': 8, 'provider_name': 'Netflix', 'logo_path': '/netflix.jpg'},
+                {'provider_id': 122, 'provider_name': 'JioHotstar', 'logo_path': '/hotstar.jpg'},
+              ],
+              'has_custom_tmdb_api_key': false,
+              'tmdb_api_key_masked': null,
+              'created_at': '2026-01-01T00:00:00Z',
+            }),
+            200,
+          );
+        }
+        return http.Response(
+          '{"items":[],"total":0,"page":1,"limit":12,"pages":0,"has_next":false,"has_prev":false}',
+          200,
+        );
+      });
+
+      final api = TrackItApiClient(httpClient: client)
+        ..configure(baseUrl: 'https://api.example.com');
+      final catalog = await api.getWatchProviderCatalog(region: 'IN');
+      expect(catalog.map((p) => p.providerName), ['Netflix', 'JioHotstar']);
+
+      final updated = await api.updateMe(
+        watchRegion: 'IN',
+        streamingSubscriptions: catalog,
+      );
+      expect(updated.watchRegion, 'IN');
+      expect(updated.streamingSubscriptions.length, 2);
+
+      await api.discoverCatalog(mediaType: 'movie', mySubscriptions: true);
+      expect(calls, [
+        'GET /api/v1/catalog/providers?region=IN',
+        'PATCH /api/v1/auth/me',
+        'GET /api/v1/catalog/discover?media_type=movie&category=trending&my_subscriptions=true&page=1&limit=12',
+      ]);
+    });
+  });
 }

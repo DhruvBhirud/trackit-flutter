@@ -16,6 +16,7 @@ import 'public_profile_screen.dart';
 import 'settings_api_apps_screen.dart';
 import 'settings_backup_screen.dart';
 import 'settings_notifications_screen.dart';
+import 'settings_subscriptions_screen.dart';
 import 'settings_tmdb_screen.dart';
 import 'stats_screen.dart';
 
@@ -216,6 +217,17 @@ class MoreScreen extends StatelessWidget {
         ),
         GlassSection(
           children: [
+            _MenuTile(
+              icon: CupertinoIcons.play_rectangle,
+              badgeColor: AppColors.emerald,
+              title: 'Streaming Subscriptions',
+              subtitle: (user?.streamingSubscriptions.isNotEmpty == true)
+                  ? '${user!.streamingSubscriptions.length} selected (${user.streamingSubscriptions.take(3).map((s) => s.providerName).join(', ')})'
+                  : 'Select Netflix, JioHotstar, Prime Video, etc.',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const SubscriptionSettingsScreen()),
+              ),
+            ),
             _MenuTile(
               icon: CupertinoIcons.bell,
               badgeColor: AppColors.indigo,

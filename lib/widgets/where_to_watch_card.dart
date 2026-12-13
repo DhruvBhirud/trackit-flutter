@@ -124,6 +124,10 @@ class _WhereToWatchCardState extends State<WhereToWatchCard> {
   Widget build(BuildContext context) {
     final app = AppStateScope.of(context);
     final region = app.watchRegion;
+    final subscribedIds = {
+      for (final s in (app.user?.streamingSubscriptions ?? const <WatchProviderItem>[]))
+        s.providerId,
+    };
     final options = <String>{region, ..._commonRegions, ...?_data?.availableRegions}.toList()..sort();
 
     final buckets = <({String label, List<WatchProviderItem> items})>[
@@ -255,15 +259,22 @@ class _WhereToWatchCardState extends State<WhereToWatchCard> {
                                 widget.title,
                                 _data?.link,
                               );
+                              final isSubscribed = subscribedIds.contains(p.providerId);
                               return InkWell(
                                 onTap: href != null ? () => _openUrl(href) : null,
                                 borderRadius: BorderRadius.circular(10),
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                   decoration: BoxDecoration(
-                                    color: AppColors.surfaceMuted,
+                                    color: isSubscribed
+                                        ? AppColors.emerald.withValues(alpha: 0.14)
+                                        : AppColors.surfaceMuted,
                                     borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(color: AppColors.borderStrong),
+                                    border: Border.all(
+                                      color: isSubscribed
+                                          ? AppColors.emerald.withValues(alpha: 0.6)
+                                          : AppColors.borderStrong,
+                                    ),
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
@@ -287,6 +298,25 @@ class _WhereToWatchCardState extends State<WhereToWatchCard> {
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),
+                                      if (isSubscribed) ...[
+                                        const SizedBox(width: 6),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 5, vertical: 1),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.emerald.withValues(alpha: 0.25),
+                                            borderRadius: BorderRadius.circular(4),
+                                          ),
+                                          child: const Text(
+                                            'Plan',
+                                            style: TextStyle(
+                                              fontSize: 9,
+                                              fontWeight: FontWeight.w700,
+                                              color: AppColors.emeraldLight,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                       if (href != null) ...[
                                         const SizedBox(width: 4),
                                         const Icon(

@@ -262,6 +262,8 @@ class TrackItApiClient {
     bool? isPrivate,
     bool? notifyNewEpisodes,
     bool? notifyMovieReleases,
+    String? watchRegion,
+    List<WatchProviderItem>? streamingSubscriptions,
     String? tmdbApiKey,
     bool setTmdbApiKey = false,
   }) async {
@@ -270,6 +272,16 @@ class TrackItApiClient {
     if (isPrivate != null) body['is_private'] = isPrivate;
     if (notifyNewEpisodes != null) body['notify_new_episodes'] = notifyNewEpisodes;
     if (notifyMovieReleases != null) body['notify_movie_releases'] = notifyMovieReleases;
+    if (watchRegion != null) body['watch_region'] = watchRegion;
+    if (streamingSubscriptions != null) {
+      body['streaming_subscriptions'] = streamingSubscriptions
+          .map((s) => {
+                'provider_id': s.providerId,
+                'provider_name': s.providerName,
+                'logo_path': s.logoPath,
+              })
+          .toList();
+    }
     if (setTmdbApiKey) body['tmdb_api_key'] = tmdbApiKey;
     final data = await _request('PATCH', '/auth/me', body: body) as Map<String, dynamic>;
     return User.fromJson(data);
@@ -350,6 +362,7 @@ class TrackItApiClient {
     String? sort,
     bool parentSafe = false,
     String certCountry = 'US',
+    bool mySubscriptions = false,
     int page = 1,
     int limit = 12,
   }) async {
@@ -362,6 +375,7 @@ class TrackItApiClient {
       'sort': sort,
       if (parentSafe) 'parent_safe': 'true',
       if (parentSafe) 'cert_country': certCountry,
+      if (mySubscriptions) 'my_subscriptions': 'true',
       'page': '$page',
       'limit': '$limit',
     }) as Map<String, dynamic>;
@@ -439,6 +453,16 @@ class TrackItApiClient {
       cacheTtl: const Duration(minutes: 5),
     ) as Map<String, dynamic>;
     return WatchProviders.fromJson(data);
+  }
+
+  Future<List<WatchProviderItem>> getWatchProviderCatalog({String region = 'US'}) async {
+    final data = await _request(
+      'GET',
+      '/catalog/providers',
+      query: {'region': region},
+      cacheTtl: const Duration(minutes: 15),
+    ) as List<dynamic>;
+    return data.whereType<Map<String, dynamic>>().map(WatchProviderItem.fromJson).toList();
   }
 
   // ---- Tracking, Watchlist, Ratings ----
