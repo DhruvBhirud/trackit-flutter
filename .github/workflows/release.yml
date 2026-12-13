@@ -1,0 +1,203 @@
+name: TrackIT Release (APK, AAB & IPA)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Optional release version (e.g. 1.2.0 or v1.2.0). Leave empty for YYYY.MM.DD.HH.MM'
+        type: string
+        required: false
+        default: ''
+      api_base_url:
+        description: 'Optional default API Base URL (overrides vars.API_BASE_URL)'
+        type: string
+        required: false
+        default: ''
+      build_android:
+        description: 'Build & attach Android APK + AAB'
+        type: boolean
+        required: false
+        default: true
+      build_ios:
+        description: 'Build & attach Unsigned iOS IPA (macOS runner)'
+        type: boolean
+        required: false
+        default: true
+      prerelease:
+        description: 'Mark release as pre-release'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    name: Resolve Release Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
+      ios_build_name: ${{ steps.ver.outputs.ios_build_name }}
+      build_number: ${{ steps.ver.outputs.build_number }}
+    steps:
+      - name: Compute version & tag
+        id: ver
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          RUN_NUM: ${{ github.run_number }}
+        run: |
+          RAW="$(echo "$INPUT_VERSION" | xargs)"
+          if [ -z "$RAW" ]; then
+            CLEAN_VERSION="$(date -u +'%Y.%m.%d.%H.%M')"
+          else
+            CLEAN_VERSION="${RAW#v}"
+          fi
+          TAG="v${CLEAN_VERSION}"
+
+          # iOS CFBundleShortVersionString prefers max 3 numeric dot-segments (MAJOR.MINOR.PATCH).
+          if echo "$CLEAN_VERSION" | grep -Eq '^[0-9]+(\.[0-9]+){3,}$'; then
+            IOS_BUILD_NAME="$(echo "$CLEAN_VERSION" | cut -d. -f1-3)"
+          else
+            IOS_BUILD_NAME="$CLEAN_VERSION"
+          fi
+
+          echo "version=$CLEAN_VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "ios_build_name=$IOS_BUILD_NAME" >> "$GITHUB_OUTPUT"
+          echo "build_number=$RUN_NUM" >> "$GITHUB_OUTPUT"
+          echo "Resolved release tag: $TAG (build-name=$CLEAN_VERSION, ios-build-name=$IOS_BUILD_NAME, build-number=$RUN_NUM)"
+
+  analyze-and-test:
+    name: Analyze & Test
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.1'
+          channel: 'stable'
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  build-android:
+    name: Build Android (APK & AAB)
+    needs: [prepare, analyze-and-test]
+    if: ${{ inputs.build_android }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.1'
+          channel: 'stable'
+          cache: true
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('android/gradle/wrapper/gradle-wrapper.properties', 'android/build.gradle.kts', 'android/app/build.gradle.kts', 'pubspec.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+      - run: flutter pub get
+      - name: Build Android APK & App Bundle
+        env:
+          API_URL: ${{ inputs.api_base_url || vars.API_BASE_URL }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          BUILD_NUMBER: ${{ needs.prepare.outputs.build_number }}
+        run: |
+          ARGS="--build-name=$VERSION --build-number=$BUILD_NUMBER"
+          if [ -n "$API_URL" ]; then
+            ARGS="$ARGS --dart-define=API_BASE_URL=$API_URL"
+          fi
+          flutter build apk --release $ARGS
+          flutter build appbundle --release $ARGS
+
+          mkdir -p dist/android
+          cp build/app/outputs/flutter-apk/app-release.apk "dist/android/TrackIT-${VERSION}.apk"
+          cp build/app/outputs/bundle/release/app-release.aab "dist/android/TrackIT-${VERSION}.aab"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-android
+          path: dist/android/*
+          retention-days: 1
+
+  build-ios:
+    name: Build iOS (Unsigned IPA)
+    needs: [prepare, analyze-and-test]
+    if: ${{ inputs.build_ios }}
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.1'
+          channel: 'stable'
+          cache: true
+      - run: flutter pub get
+      - name: Build Unsigned iOS Release & Package IPA
+        env:
+          API_URL: ${{ inputs.api_base_url || vars.API_BASE_URL }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          IOS_BUILD_NAME: ${{ needs.prepare.outputs.ios_build_name }}
+          BUILD_NUMBER: ${{ needs.prepare.outputs.build_number }}
+        run: |
+          ARGS="--build-name=$IOS_BUILD_NAME --build-number=$BUILD_NUMBER"
+          if [ -n "$API_URL" ]; then
+            ARGS="$ARGS --dart-define=API_BASE_URL=$API_URL"
+          fi
+          flutter build ios --release --no-codesign $ARGS
+          mkdir -p dist/ios Payload
+          cp -r build/ios/iphoneos/Runner.app Payload/
+          zip -r -y "dist/ios/TrackIT-${VERSION}-unsigned.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-ios
+          path: dist/ios/*
+          retention-days: 1
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [prepare, analyze-and-test, build-android, build-ios]
+    if: >-
+      always() &&
+      needs.prepare.result == 'success' &&
+      needs.analyze-and-test.result == 'success' &&
+      (needs.build-android.result == 'success' || needs.build-android.result == 'skipped') &&
+      (needs.build-ios.result == 'success' || needs.build-ios.result == 'skipped') &&
+      (needs.build-android.result == 'success' || needs.build-ios.result == 'success')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download built binaries
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Create or update GitHub Release with APK, AAB & IPA
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          ls -lh release-assets/
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+          else
+            CREATE_ARGS=(--title "TrackIT ${VERSION}" --generate-notes)
+            if [ "$PRERELEASE" = "true" ]; then
+              CREATE_ARGS+=(--prerelease)
+            fi
+            gh release create "$TAG" release-assets/* "${CREATE_ARGS[@]}"
+          fi
