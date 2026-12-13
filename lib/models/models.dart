@@ -854,6 +854,75 @@ class MovieUserStatus {
       );
 }
 
+class MonthlyWatchStat {
+  final String month;
+  final String label;
+  final int watchMinutes;
+  final int moviesCount;
+  final int episodesCount;
+
+  const MonthlyWatchStat({
+    required this.month,
+    required this.label,
+    this.watchMinutes = 0,
+    this.moviesCount = 0,
+    this.episodesCount = 0,
+  });
+
+  factory MonthlyWatchStat.fromJson(Map<String, dynamic> j) => MonthlyWatchStat(
+        month: _asString(j['month']),
+        label: _asString(j['label']),
+        watchMinutes: _asInt(j['watch_minutes']) ?? 0,
+        moviesCount: _asInt(j['movies_count']) ?? 0,
+        episodesCount: _asInt(j['episodes_count']) ?? 0,
+      );
+}
+
+class NamedStatBucket {
+  final String name;
+  final int count;
+  final int watchMinutes;
+
+  const NamedStatBucket({
+    required this.name,
+    this.count = 0,
+    this.watchMinutes = 0,
+  });
+
+  factory NamedStatBucket.fromJson(Map<String, dynamic> j) => NamedStatBucket(
+        name: _asString(j['name']),
+        count: _asInt(j['count']) ?? 0,
+        watchMinutes: _asInt(j['watch_minutes']) ?? 0,
+      );
+}
+
+class YearInReviewTopItem {
+  final String itemType;
+  final String title;
+  final String posterPath;
+  final int plays;
+  final int watchMinutes;
+  final int localId;
+
+  const YearInReviewTopItem({
+    required this.itemType,
+    required this.title,
+    this.posterPath = '',
+    this.plays = 0,
+    this.watchMinutes = 0,
+    required this.localId,
+  });
+
+  factory YearInReviewTopItem.fromJson(Map<String, dynamic> j) => YearInReviewTopItem(
+        itemType: _asString(j['item_type']),
+        title: _asString(j['title']),
+        posterPath: _asString(j['poster_path']),
+        plays: _asInt(j['plays']) ?? 0,
+        watchMinutes: _asInt(j['watch_minutes']) ?? 0,
+        localId: _asInt(j['local_id']) ?? 0,
+      );
+}
+
 class UserStats {
   final int moviesWatched;
   final int episodesWatched;
@@ -862,6 +931,10 @@ class UserStats {
   final int totalWatchMinutes;
   final int ratingsCount;
   final int watchlistCount;
+  final List<int> availableYears;
+  final List<MonthlyWatchStat> monthlyWatchTime;
+  final List<NamedStatBucket> topGenres;
+  final List<NamedStatBucket> releaseDecades;
 
   const UserStats({
     required this.moviesWatched,
@@ -871,6 +944,10 @@ class UserStats {
     required this.totalWatchMinutes,
     required this.ratingsCount,
     required this.watchlistCount,
+    this.availableYears = const [],
+    this.monthlyWatchTime = const [],
+    this.topGenres = const [],
+    this.releaseDecades = const [],
   });
 
   factory UserStats.fromJson(Map<String, dynamic> j) => UserStats(
@@ -881,6 +958,93 @@ class UserStats {
         totalWatchMinutes: _asInt(j['total_watch_minutes']) ?? 0,
         ratingsCount: _asInt(j['ratings_count']) ?? 0,
         watchlistCount: _asInt(j['watchlist_count']) ?? 0,
+        availableYears: ((j['available_years'] as List?) ?? const [])
+            .map(_asInt)
+            .whereType<int>()
+            .toList(),
+        monthlyWatchTime: ((j['monthly_watch_time'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(MonthlyWatchStat.fromJson)
+            .toList(),
+        topGenres: ((j['top_genres'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(NamedStatBucket.fromJson)
+            .toList(),
+        releaseDecades: ((j['release_decades'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(NamedStatBucket.fromJson)
+            .toList(),
+      );
+}
+
+class YearlyStats {
+  final int year;
+  final List<int> availableYears;
+  final int totalWatchMinutes;
+  final int moviesWatched;
+  final int episodesWatched;
+  final int uniqueShowsWatched;
+  final int activeDays;
+  final int longestStreakDays;
+  final MonthlyWatchStat? topMonth;
+  final List<MonthlyWatchStat> monthlyWatchTime;
+  final List<NamedStatBucket> topGenres;
+  final List<NamedStatBucket> releaseDecades;
+  final List<YearInReviewTopItem> topMovies;
+  final List<YearInReviewTopItem> topShows;
+
+  const YearlyStats({
+    required this.year,
+    this.availableYears = const [],
+    this.totalWatchMinutes = 0,
+    this.moviesWatched = 0,
+    this.episodesWatched = 0,
+    this.uniqueShowsWatched = 0,
+    this.activeDays = 0,
+    this.longestStreakDays = 0,
+    this.topMonth,
+    this.monthlyWatchTime = const [],
+    this.topGenres = const [],
+    this.releaseDecades = const [],
+    this.topMovies = const [],
+    this.topShows = const [],
+  });
+
+  factory YearlyStats.fromJson(Map<String, dynamic> j) => YearlyStats(
+        year: _asInt(j['year']) ?? DateTime.now().year,
+        availableYears: ((j['available_years'] as List?) ?? const [])
+            .map(_asInt)
+            .whereType<int>()
+            .toList(),
+        totalWatchMinutes: _asInt(j['total_watch_minutes']) ?? 0,
+        moviesWatched: _asInt(j['movies_watched']) ?? 0,
+        episodesWatched: _asInt(j['episodes_watched']) ?? 0,
+        uniqueShowsWatched: _asInt(j['unique_shows_watched']) ?? 0,
+        activeDays: _asInt(j['active_days']) ?? 0,
+        longestStreakDays: _asInt(j['longest_streak_days']) ?? 0,
+        topMonth: j['top_month'] is Map<String, dynamic>
+            ? MonthlyWatchStat.fromJson(j['top_month'] as Map<String, dynamic>)
+            : null,
+        monthlyWatchTime: ((j['monthly_watch_time'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(MonthlyWatchStat.fromJson)
+            .toList(),
+        topGenres: ((j['top_genres'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(NamedStatBucket.fromJson)
+            .toList(),
+        releaseDecades: ((j['release_decades'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(NamedStatBucket.fromJson)
+            .toList(),
+        topMovies: ((j['top_movies'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(YearInReviewTopItem.fromJson)
+            .toList(),
+        topShows: ((j['top_shows'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(YearInReviewTopItem.fromJson)
+            .toList(),
       );
 }
 

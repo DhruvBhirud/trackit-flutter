@@ -651,6 +651,11 @@ class TrackItApiClient {
     return UserStats.fromJson(data);
   }
 
+  Future<YearlyStats> getYearlyStats(int year) async {
+    final data = await _request('GET', '/stats/me/year/$year') as Map<String, dynamic>;
+    return YearlyStats.fromJson(data);
+  }
+
   Future<CalendarResponse> getCalendar({String? startDate, int days = 14}) async {
     final data = await _request('GET', '/calendar', query: {
       'start_date': startDate,

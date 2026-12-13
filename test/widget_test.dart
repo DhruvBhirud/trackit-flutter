@@ -1137,4 +1137,105 @@ void main() {
       );
     });
   });
+
+  group('Rich Stats & Year-in-Review API & Models', () {
+    test('UserStats and YearlyStats parse monthly breakdown, genres, decades, and top titles',
+        () async {
+      final calls = <String>[];
+      final client = MockClient((request) async {
+        calls.add('${request.method} ${request.url.path}');
+        if (request.url.path == '/api/v1/stats/me/year/2025') {
+          return http.Response(
+            jsonEncode({
+              'year': 2025,
+              'available_years': [2026, 2025],
+              'total_watch_minutes': 600,
+              'movies_watched': 2,
+              'episodes_watched': 5,
+              'unique_shows_watched': 1,
+              'active_days': 4,
+              'longest_streak_days': 3,
+              'top_month': {
+                'month': '2025-07',
+                'label': 'Jul',
+                'watch_minutes': 400,
+                'movies_count': 1,
+                'episodes_count': 4,
+              },
+              'monthly_watch_time': [
+                {
+                  'month': '2025-07',
+                  'label': 'Jul',
+                  'watch_minutes': 400,
+                  'movies_count': 1,
+                  'episodes_count': 4,
+                },
+              ],
+              'top_genres': [
+                {'name': 'Drama', 'count': 6, 'watch_minutes': 500},
+              ],
+              'release_decades': [
+                {'name': '1990s', 'count': 2, 'watch_minutes': 280},
+              ],
+              'top_movies': [
+                {
+                  'item_type': 'movie',
+                  'title': 'The Shawshank Redemption',
+                  'poster_path': '/shawshank.jpg',
+                  'plays': 1,
+                  'watch_minutes': 142,
+                  'local_id': 10,
+                },
+              ],
+              'top_shows': [
+                {
+                  'item_type': 'show',
+                  'title': 'Game of Thrones',
+                  'poster_path': '/got.jpg',
+                  'plays': 5,
+                  'watch_minutes': 275,
+                  'local_id': 42,
+                },
+              ],
+            }),
+            200,
+          );
+        }
+        return http.Response(
+          jsonEncode({
+            'movies_watched': 2,
+            'episodes_watched': 5,
+            'shows_watching': 1,
+            'shows_completed': 0,
+            'total_watch_minutes': 600,
+            'ratings_count': 1,
+            'watchlist_count': 2,
+            'available_years': [2026, 2025],
+            'monthly_watch_time': [],
+            'top_genres': [
+              {'name': 'Drama', 'count': 6, 'watch_minutes': 500},
+            ],
+            'release_decades': [
+              {'name': '1990s', 'count': 2, 'watch_minutes': 280},
+            ],
+          }),
+          200,
+        );
+      });
+
+      final api = TrackItApiClient(httpClient: client)
+        ..configure(baseUrl: 'https://api.example.com');
+      final stats = await api.getStats();
+      expect(stats.availableYears, [2026, 2025]);
+      expect(stats.topGenres.single.name, 'Drama');
+      expect(stats.releaseDecades.single.name, '1990s');
+
+      final yearly = await api.getYearlyStats(2025);
+      expect(yearly.longestStreakDays, 3);
+      expect(yearly.topMonth?.month, '2025-07');
+      expect(yearly.topShows.single.title, 'Game of Thrones');
+      expect(yearly.topMovies.single.title, 'The Shawshank Redemption');
+      expect(calls, ['GET /api/v1/stats/me', 'GET /api/v1/stats/me/year/2025']);
+    });
+  });
 }
