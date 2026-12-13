@@ -306,7 +306,7 @@ class _MoviesScreenState extends State<MoviesScreen> {
   Widget build(BuildContext context) {
     final loggedIn = AppStateScope.of(context).isLoggedIn;
     final pad = MediaQuery.paddingOf(context);
-    return RefreshIndicator(
+    return RefreshIndicator.adaptive(
       edgeOffset: pad.top,
       onRefresh: _loadAll,
       child: ListView(

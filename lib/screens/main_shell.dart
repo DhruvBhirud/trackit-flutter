@@ -111,33 +111,37 @@ class _MainShellState extends State<MainShell> {
           ],
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.search),
+          GlassCircleButton(
             tooltip: 'Quick Search',
+            icon: const Icon(CupertinoIcons.search, size: 18, color: AppColors.textPrimary),
             onPressed: _openUniversalSearch,
           ),
-          IconButton(
-            tooltip: 'Community & Notifications',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => CommunityScreen(
-                  initialTabIndex: badge > 0 ? 2 : 0,
+          const SizedBox(width: 8),
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              GlassCircleButton(
+                tooltip: 'Community & Notifications',
+                icon: const Icon(CupertinoIcons.bell, size: 18, color: AppColors.textPrimary),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => CommunityScreen(
+                      initialTabIndex: badge > 0 ? 2 : 0,
+                    ),
+                  ),
                 ),
               ),
-            ),
-            icon: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                const Icon(Icons.notifications_outlined),
-                if (badge > 0)
-                  Positioned(
-                    right: -4,
-                    top: -4,
+              if (badge > 0)
+                Positioned(
+                  right: -3,
+                  top: -3,
+                  child: IgnorePointer(
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                       decoration: BoxDecoration(
                         color: AppColors.rose,
                         borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: AppColors.background, width: 1.2),
                       ),
                       child: Text(
                         badge > 99 ? '99+' : '$badge',
@@ -149,10 +153,11 @@ class _MainShellState extends State<MainShell> {
                       ),
                     ),
                   ),
-              ],
-            ),
+                ),
+            ],
           ),
-          IconButton(
+          const SizedBox(width: 8),
+          GlassCircleButton(
             tooltip: app.isLoggedIn ? 'My Profile' : 'Sign In',
             onPressed: () {
               if (app.user != null) {
@@ -168,9 +173,21 @@ class _MainShellState extends State<MainShell> {
               }
             },
             icon: app.user != null
-                ? CircleAvatar(
-                    radius: 13,
-                    backgroundColor: AppColors.indigo.withValues(alpha: 0.25),
+                ? Container(
+                    width: 26,
+                    height: 26,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          AppColors.indigo.withValues(alpha: 0.7),
+                          AppColors.cyan.withValues(alpha: 0.55),
+                        ],
+                      ),
+                    ),
+                    alignment: Alignment.center,
                     child: Text(
                       (app.user!.displayName.isNotEmpty
                               ? app.user!.displayName
@@ -179,13 +196,13 @@ class _MainShellState extends State<MainShell> {
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.indigoLight,
+                        color: Colors.white,
                       ),
                     ),
                   )
-                : const Icon(Icons.person_outline),
+                : const Icon(CupertinoIcons.person, size: 18, color: AppColors.textPrimary),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 12),
         ],
       ),
       body: LiquidGlassBackground(

@@ -17,7 +17,7 @@ class PosterImage extends StatelessWidget {
     required this.path,
     this.width = 76,
     this.height = 112,
-    this.radius = 10,
+    this.radius = 13,
     this.size = 'w185',
     this.fallbackIcon = Icons.movie_outlined,
   });
@@ -25,21 +25,61 @@ class PosterImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final url = AppConfig.tmdbImageUrl(path, size: size);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
-      child: Container(
-        width: width,
-        height: height,
-        color: AppColors.surfaceHighlight,
-        child: url == null
-            ? Icon(fallbackIcon, color: AppColors.textMuted, size: width * 0.36)
-            : CachedNetworkImage(
-                imageUrl: url,
-                fit: BoxFit.cover,
-                placeholder: (_, _) => Container(color: AppColors.surfaceHighlight),
-                errorWidget: (_, _, _) =>
-                    Icon(fallbackIcon, color: AppColors.textMuted, size: width * 0.36),
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.34),
+            blurRadius: 12,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    AppColors.surfaceHighlight,
+                    AppColors.surface,
+                  ],
+                ),
               ),
+              child: url == null
+                  ? Icon(fallbackIcon, color: AppColors.textMuted, size: width * 0.36)
+                  : CachedNetworkImage(
+                      imageUrl: url,
+                      fit: BoxFit.cover,
+                      placeholder: (_, _) => const SizedBox.shrink(),
+                      errorWidget: (_, _, _) => Icon(
+                        fallbackIcon,
+                        color: AppColors.textMuted,
+                        size: width * 0.36,
+                      ),
+                    ),
+            ),
+            IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(radius),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    width: 0.7,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

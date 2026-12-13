@@ -429,7 +429,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     final inSearchMode = _searchQuery.isNotEmpty;
     final pad = MediaQuery.paddingOf(context);
 
-    return RefreshIndicator(
+    return RefreshIndicator.adaptive(
       edgeOffset: pad.top,
       onRefresh: () async {
         await Future.wait([

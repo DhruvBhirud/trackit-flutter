@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -166,7 +167,7 @@ class GlassCard extends StatelessWidget {
   const GlassCard({
     super.key,
     required this.child,
-    this.borderRadius = 18,
+    this.borderRadius = 20,
     this.padding = const EdgeInsets.all(14),
     this.margin,
     this.accentBorder,
@@ -177,37 +178,136 @@ class GlassCard extends StatelessWidget {
     final radius = BorderRadius.circular(borderRadius);
     return Container(
       margin: margin,
-      padding: padding,
       decoration: BoxDecoration(
         borderRadius: radius,
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Colors.white.withValues(alpha: 0.08),
-            AppColors.surface.withValues(alpha: 0.82),
-            const Color(0xFF0A1020).withValues(alpha: 0.90),
+            Colors.white.withValues(alpha: 0.11),
+            const Color(0xFF0E162B).withValues(alpha: 0.84),
+            const Color(0xFF070C18).withValues(alpha: 0.92),
           ],
-          stops: const [0.0, 0.4, 1.0],
+          stops: const [0.0, 0.32, 1.0],
         ),
         border: Border.all(
-          color: accentBorder ?? Colors.white.withValues(alpha: 0.12),
-          width: 0.9,
+          color: accentBorder ?? Colors.white.withValues(alpha: 0.14),
+          width: 0.85,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.22),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
+            color: Colors.black.withValues(alpha: 0.26),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
-      child: child,
+      child: Padding(
+        padding: padding,
+        child: child,
+      ),
     );
   }
 }
 
-/// Frosted Liquid Glass AppBar with iOS-style translucent blur and crisp hairline border.
+/// iOS Settings-style inset-grouped glass container separating rows with crisp
+/// hairline dividers inside a single unified translucent platter.
+class GlassSection extends StatelessWidget {
+  final List<Widget> children;
+  final double borderRadius;
+  final double dividerIndent;
+
+  const GlassSection({
+    super.key,
+    required this.children,
+    this.borderRadius = 20,
+    this.dividerIndent = 56,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (children.isEmpty) return const SizedBox.shrink();
+    return GlassCard(
+      borderRadius: borderRadius,
+      padding: EdgeInsets.zero,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(borderRadius),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (int i = 0; i < children.length; i++) ...[
+              children[i],
+              if (i < children.length - 1)
+                Divider(
+                  height: 0.6,
+                  thickness: 0.6,
+                  indent: dividerIndent,
+                  color: Colors.white.withValues(alpha: 0.08),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Circular iOS 26/27 frosted glass toolbar button for app bars and overlays.
+class GlassCircleButton extends StatelessWidget {
+  final Widget icon;
+  final VoidCallback onPressed;
+  final String? tooltip;
+  final double size;
+
+  const GlassCircleButton({
+    super.key,
+    required this.icon,
+    required this.onPressed,
+    this.tooltip,
+    this.size = 36,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final button = Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onPressed();
+        },
+        customBorder: const CircleBorder(),
+        child: Ink(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.white.withValues(alpha: 0.14),
+                Colors.white.withValues(alpha: 0.05),
+              ],
+            ),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.16),
+              width: 0.8,
+            ),
+          ),
+          child: Center(child: icon),
+        ),
+      ),
+    );
+    if (tooltip != null) {
+      return Tooltip(message: tooltip!, child: button);
+    }
+    return button;
+  }
+}
+
+/// Frosted Liquid Glass AppBar with iOS-style translucent blur, circular back
+/// pill, and crisp hairline border.
 class LiquidGlassAppBar extends StatelessWidget implements PreferredSizeWidget {
   final Widget? title;
   final List<Widget>? actions;
@@ -233,23 +333,39 @@ class LiquidGlassAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final canPop = Navigator.of(context).canPop();
+    final effectiveLeading = leading ??
+        (canPop
+            ? Center(
+                child: GlassCircleButton(
+                  tooltip: 'Back',
+                  icon: const Icon(
+                    CupertinoIcons.chevron_left,
+                    size: 18,
+                    color: AppColors.textPrimary,
+                  ),
+                  onPressed: () => Navigator.of(context).maybePop(),
+                ),
+              )
+            : null);
+
     return ClipRect(
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+        filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
         child: DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                const Color(0xFF0D1426).withValues(alpha: 0.82),
-                const Color(0xFF0A0F1D).withValues(alpha: 0.68),
+                const Color(0xFF0D1426).withValues(alpha: 0.84),
+                const Color(0xFF090E1B).withValues(alpha: 0.72),
               ],
             ),
             border: Border(
               bottom: BorderSide(
-                color: Colors.white.withValues(alpha: 0.10),
-                width: 0.8,
+                color: Colors.white.withValues(alpha: 0.09),
+                width: 0.7,
               ),
             ),
           ),
@@ -258,8 +374,14 @@ class LiquidGlassAppBar extends StatelessWidget implements PreferredSizeWidget {
             elevation: 0,
             scrolledUnderElevation: 0,
             surfaceTintColor: Colors.transparent,
-            leading: leading,
+            leading: effectiveLeading,
             title: title,
+            titleTextStyle: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.35,
+              color: AppColors.textPrimary,
+            ),
             actions: actions,
             centerTitle: centerTitle,
             titleSpacing: titleSpacing,

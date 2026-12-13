@@ -168,7 +168,7 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
     }
 
     final pad = MediaQuery.paddingOf(context);
-    return RefreshIndicator(
+    return RefreshIndicator.adaptive(
       edgeOffset: pad.top,
       onRefresh: _load,
       child: ListView(

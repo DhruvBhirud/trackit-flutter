@@ -1,3 +1,5 @@
+import 'package:flutter/cupertino.dart'
+    show CupertinoThemeData;
 import 'package:flutter/material.dart';
 
 import '../widgets/liquid_glass.dart';
@@ -40,6 +42,10 @@ ThemeData buildAppTheme() {
   final base = ThemeData.dark(useMaterial3: true);
   return base.copyWith(
     scaffoldBackgroundColor: AppColors.background,
+    cupertinoOverrideTheme: const CupertinoThemeData(
+      brightness: Brightness.dark,
+      primaryColor: AppColors.indigoLight,
+    ),
     colorScheme: const ColorScheme.dark(
       primary: AppColors.indigo,
       secondary: AppColors.cyan,
@@ -49,6 +55,26 @@ ThemeData buildAppTheme() {
       onSecondary: Colors.white,
       onSurface: AppColors.textPrimary,
       onError: Colors.white,
+    ),
+    textTheme: base.textTheme.copyWith(
+      headlineSmall: const TextStyle(
+        fontSize: 22,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.45,
+        color: AppColors.textPrimary,
+      ),
+      titleLarge: const TextStyle(
+        fontSize: 20,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.35,
+        color: AppColors.textPrimary,
+      ),
+      titleMedium: const TextStyle(
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.2,
+        color: AppColors.textPrimary,
+      ),
     ),
     // Enable iPhone-style Liquid Glass edge-swipe interactive back navigation on both iOS and Android.
     pageTransitionsTheme: const PageTransitionsTheme(
@@ -66,11 +92,36 @@ ThemeData buildAppTheme() {
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
     ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.indigo,
+        foregroundColor: Colors.white,
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        textStyle: const TextStyle(fontWeight: FontWeight.w600, letterSpacing: -0.1),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.textPrimary,
+        backgroundColor: Colors.white.withValues(alpha: 0.05),
+        side: BorderSide(color: Colors.white.withValues(alpha: 0.16)),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        textStyle: const TextStyle(fontWeight: FontWeight.w600, letterSpacing: -0.1),
+      ),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+      ),
+    ),
     cardTheme: CardThemeData(
       color: AppColors.surface.withValues(alpha: 0.72),
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         side: BorderSide(color: Colors.white.withValues(alpha: 0.11)),
       ),
       margin: EdgeInsets.zero,
@@ -79,7 +130,7 @@ ThemeData buildAppTheme() {
       backgroundColor: Colors.transparent,
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(26),
       ),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
@@ -88,11 +139,16 @@ ThemeData buildAppTheme() {
       elevation: 0,
     ),
     chipTheme: base.chipTheme.copyWith(
-      backgroundColor: Colors.white.withValues(alpha: 0.06),
-      selectedColor: AppColors.indigo.withValues(alpha: 0.34),
+      backgroundColor: Colors.white.withValues(alpha: 0.07),
+      selectedColor: AppColors.indigo.withValues(alpha: 0.42),
       side: BorderSide(color: Colors.white.withValues(alpha: 0.14)),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      labelStyle: const TextStyle(fontSize: 12, color: AppColors.textPrimary),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+      labelStyle: const TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        color: AppColors.textPrimary,
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,

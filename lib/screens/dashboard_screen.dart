@@ -356,7 +356,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget build(BuildContext context) {
     final app = AppStateScope.of(context);
     final pad = MediaQuery.paddingOf(context);
-    return RefreshIndicator(
+    return RefreshIndicator.adaptive(
       edgeOffset: pad.top,
       onRefresh: () => _loadAll(forceRefresh: true),
       child: ListView(
