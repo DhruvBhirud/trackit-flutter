@@ -4,6 +4,7 @@ import '../models/models.dart';
 import '../services/api_client.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/add_to_list_sheet.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/discover_card.dart';
 import '../widgets/liquid_glass.dart';
@@ -1111,6 +1112,22 @@ class _MyShowCard extends StatelessWidget {
                   p.hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined,
                   size: 18,
                   color: p.hidden ? AppColors.amberLight : AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(width: 4),
+              IconButton.outlined(
+                onPressed: () => showAddToListSheet(
+                  context,
+                  itemType: 'show',
+                  localId: item.show.id,
+                  tmdbId: item.show.tmdbId,
+                  title: item.show.name,
+                ),
+                tooltip: 'Add to Custom List',
+                icon: const Icon(
+                  Icons.playlist_add,
+                  size: 18,
+                  color: AppColors.indigoLight,
                 ),
               ),
             ],

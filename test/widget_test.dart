@@ -877,4 +877,91 @@ void main() {
       ]);
     });
   });
+
+  group('Custom Lists API & Models', () {
+    test('CustomList models & ApiClient manage CRUD, items, reorder, and user lists', () async {
+      final calls = <String>[];
+      final sampleSummary = {
+        'id': 7,
+        'user_id': 1,
+        'owner_username': 'alice',
+        'name': 'MCU Watch Order',
+        'description': 'Phase 1',
+        'is_public': true,
+        'items_count': 1,
+        'created_at': '2026-12-13T10:00:00Z',
+        'updated_at': '2026-12-13T10:00:00Z',
+        'contains_item': true,
+        'preview_posters': ['/ironman.jpg'],
+      };
+      final sampleDetail = {
+        ...sampleSummary,
+        'items': [
+          {
+            'id': 101,
+            'list_id': 7,
+            'item_type': 'movie',
+            'position': 0,
+            'notes': null,
+            'added_at': '2026-12-13T10:01:00Z',
+            'movie': {
+              'id': 55,
+              'tmdb_id': 1726,
+              'slug': 'iron-man',
+              'title': 'Iron Man',
+              'overview': '',
+              'poster_path': '/ironman.jpg',
+              'backdrop_path': '',
+            },
+          },
+        ],
+      };
+
+      final client = MockClient((request) async {
+        calls.add('${request.method} ${request.url.path}${request.url.hasQuery ? '?${request.url.query}' : ''}');
+        if (request.url.path == '/api/v1/lists' && request.method == 'GET') {
+          return http.Response(jsonEncode([sampleSummary]), 200);
+        }
+        if (request.url.path == '/api/v1/lists' && request.method == 'POST') {
+          return http.Response(jsonEncode(sampleSummary), 201);
+        }
+        if (request.url.path == '/api/v1/lists/7/items' && request.method == 'POST') {
+          return http.Response(jsonEncode((sampleDetail['items'] as List).first), 201);
+        }
+        if (request.url.path == '/api/v1/lists/7/reorder' && request.method == 'PUT') {
+          return http.Response(jsonEncode(sampleDetail), 200);
+        }
+        if (request.url.path == '/api/v1/lists/users/alice' && request.method == 'GET') {
+          return http.Response(jsonEncode([sampleSummary]), 200);
+        }
+        return http.Response(jsonEncode(sampleDetail), 200);
+      });
+
+      final api = TrackItApiClient(httpClient: client)
+        ..configure(baseUrl: 'https://api.example.com');
+      final lists = await api.getLists(itemType: 'movie', itemId: 55);
+      expect(lists.single.containsItem, isTrue);
+      expect(lists.single.previewPosters, ['/ironman.jpg']);
+
+      final created = await api.createList(name: 'MCU Watch Order', isPublic: true);
+      expect(created.name, 'MCU Watch Order');
+
+      final added = await api.addItemToList(7, itemType: 'movie', itemId: 55);
+      expect(added.movie?.title, 'Iron Man');
+
+      final reordered = await api.reorderList(7, [101]);
+      expect(reordered.items.single.id, 101);
+
+      final aliceLists = await api.getUserLists('alice');
+      expect(aliceLists.single.ownerUsername, 'alice');
+
+      expect(calls, [
+        'GET /api/v1/lists?item_type=movie&item_id=55',
+        'POST /api/v1/lists',
+        'POST /api/v1/lists/7/items',
+        'PUT /api/v1/lists/7/reorder',
+        'GET /api/v1/lists/users/alice',
+      ]);
+    });
+  });
 }

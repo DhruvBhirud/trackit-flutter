@@ -11,6 +11,8 @@ import '../widgets/pagination_bar.dart';
 import '../widgets/poster_image.dart';
 import '../widgets/shimmer.dart';
 import 'auth_screens.dart';
+import 'list_detail_screen.dart';
+import 'lists_screen.dart';
 import 'movie_detail_screen.dart';
 import 'settings_tmdb_screen.dart';
 import 'show_detail_screen.dart';
@@ -55,6 +57,10 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
   int _wlPageNum = 1;
   String _wlType = 'all';
 
+  // Lists tab
+  List<CustomListSummary> _lists = const [];
+  bool _listsLoading = false;
+
   // Followers / Following tabs
   PaginatedResponse<CommunityUserSummary> _followersPage = PaginatedResponse.empty(limit: 18);
   bool _followersLoading = false;
@@ -70,7 +76,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 5, vsync: this);
+    _tabController = TabController(length: 6, vsync: this);
   }
 
   @override
@@ -107,6 +113,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
           _loadShows(),
           _loadMovies(),
           _loadWatchlist(),
+          _loadUserLists(),
         ],
         _loadFollowers(),
         _loadFollowing(),
@@ -179,6 +186,21 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
       }
     } catch (_) {
       if (mounted) setState(() => _wlLoading = false);
+    }
+  }
+
+  Future<void> _loadUserLists() async {
+    setState(() => _listsLoading = true);
+    try {
+      final res = await AppStateScope.of(context).api.getUserLists(widget.username);
+      if (mounted) {
+        setState(() {
+          _lists = res;
+          _listsLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _listsLoading = false);
     }
   }
 
@@ -430,6 +452,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
                             Tab(text: 'Shows (${profile.showsWatching + profile.showsCompleted})'),
                             Tab(text: 'Movies (${profile.moviesWatched})'),
                             Tab(text: 'Want to Watch (${profile.watchlistCount})'),
+                            Tab(text: profile.canViewLibrary ? 'Lists (${_lists.length})' : 'Lists'),
                             Tab(text: 'Followers (${profile.followersCount})'),
                             Tab(text: 'Following (${profile.followingCount})'),
                           ],
@@ -448,6 +471,9 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
                           : _PrivateLockView(profile: profile),
                       profile.canViewLibrary
                           ? _buildWatchlistTab()
+                          : _PrivateLockView(profile: profile),
+                      profile.canViewLibrary
+                          ? _buildListsTab(isSelf)
                           : _PrivateLockView(profile: profile),
                       _buildUserListTab(
                         page: _followersPage,
@@ -847,6 +873,125 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
             },
           ),
         ],
+      ],
+    );
+  }
+
+  Widget _buildListsTab(bool isSelf) {
+    if (_listsLoading) return const ShimmerListSkeleton(itemCount: 4, scrollable: true);
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        if (isSelf) ...[
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton.icon(
+              onPressed: () async {
+                await Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const ListsScreen()),
+                );
+                if (mounted) _loadUserLists();
+              },
+              icon: const Icon(Icons.playlist_add, size: 16),
+              label: const Text('Manage My Lists', style: TextStyle(fontSize: 12)),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (_lists.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 32),
+            child: Center(
+              child: Text(
+                isSelf
+                    ? 'You have not created any custom lists yet.'
+                    : '@${widget.username} has not shared any public lists yet.',
+                style: const TextStyle(color: AppColors.textSecondary),
+              ),
+            ),
+          )
+        else
+          for (final list in _lists)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: GestureDetector(
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => ListDetailScreen(listId: list.id)),
+                ),
+                child: GlassCard(
+                  padding: const EdgeInsets.all(14),
+                  borderRadius: 16,
+                  child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (list.previewPosters.isNotEmpty) ...[
+                      SizedBox(
+                        height: 68,
+                        child: Row(
+                          children: [
+                            for (var i = 0; i < 4; i++) ...[
+                              Expanded(
+                                child: i < list.previewPosters.length
+                                    ? PosterImage(
+                                        path: list.previewPosters[i],
+                                        width: double.infinity,
+                                        height: 68,
+                                        radius: 8,
+                                      )
+                                    : Container(
+                                        decoration: BoxDecoration(
+                                          color: AppColors.surfaceMuted,
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                      ),
+                              ),
+                              if (i < 3) const SizedBox(width: 6),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            list.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        Icon(
+                          list.isPublic ? Icons.public : Icons.lock_outline,
+                          size: 14,
+                          color: list.isPublic ? AppColors.emeraldLight : AppColors.amberLight,
+                        ),
+                      ],
+                    ),
+                    if (list.description != null && list.description!.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        list.description!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                      ),
+                    ],
+                    const SizedBox(height: 6),
+                    Text(
+                      '${list.itemsCount} ${list.itemsCount == 1 ? 'title' : 'titles'}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.indigoLight,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }

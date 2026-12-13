@@ -4,6 +4,7 @@ import '../models/models.dart';
 import '../services/api_client.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/add_to_list_sheet.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/poster_image.dart';
 import '../widgets/rating_bar.dart';
@@ -262,6 +263,23 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                                           ? 'Remove from Watchlist'
                                           : 'Add to Watchlist',
                                     ),
+                                  ),
+                                  OutlinedButton.icon(
+                                    onPressed: _busy
+                                        ? null
+                                        : () => showAddToListSheet(
+                                              context,
+                                              itemType: 'movie',
+                                              localId: movie.id,
+                                              tmdbId: movie.tmdbId,
+                                              title: movie.title,
+                                            ),
+                                    icon: const Icon(
+                                      Icons.playlist_add,
+                                      size: 16,
+                                      color: AppColors.indigoLight,
+                                    ),
+                                    label: const Text('Add to List'),
                                   ),
                                 ],
                               ),

@@ -11,6 +11,7 @@ import 'auth_screens.dart';
 import 'calendar_screen.dart';
 import 'community_screen.dart';
 import 'history_screen.dart';
+import 'lists_screen.dart';
 import 'public_profile_screen.dart';
 import 'settings_api_apps_screen.dart';
 import 'settings_backup_screen.dart';
@@ -151,6 +152,15 @@ class MoreScreen extends StatelessWidget {
         ),
         GlassSection(
           children: [
+            _MenuTile(
+              icon: CupertinoIcons.list_bullet_below_rectangle,
+              badgeColor: const Color(0xFFEC4899),
+              title: 'Custom Lists',
+              subtitle: 'Watch orders, themed collections & public lists',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ListsScreen()),
+              ),
+            ),
             _MenuTile(
               icon: CupertinoIcons.calendar,
               badgeColor: AppColors.cyan,

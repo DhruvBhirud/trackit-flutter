@@ -4,6 +4,7 @@ import '../models/models.dart';
 import '../services/api_client.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/add_to_list_sheet.dart';
 import '../widgets/discover_card.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/pagination_bar.dart';
@@ -608,6 +609,22 @@ class _WatchedMovieCard extends StatelessWidget {
                         inWatchlist ? Icons.bookmark : Icons.bookmark_border,
                         size: 18,
                         color: inWatchlist ? AppColors.amberLight : AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    IconButton.outlined(
+                      onPressed: () => showAddToListSheet(
+                        context,
+                        itemType: 'movie',
+                        localId: item.movie.id,
+                        tmdbId: item.movie.tmdbId,
+                        title: item.movie.title,
+                      ),
+                      tooltip: 'Add to Custom List',
+                      icon: const Icon(
+                        Icons.playlist_add,
+                        size: 18,
+                        color: AppColors.indigoLight,
                       ),
                     ),
                   ],

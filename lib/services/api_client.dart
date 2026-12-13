@@ -788,6 +788,116 @@ class TrackItApiClient {
     return PaginatedResponse.fromJson(data, CommunityUserSummary.fromJson);
   }
 
+  // ---- Custom Lists ----
+
+  Future<List<CustomListSummary>> getLists({String? itemType, int? itemId}) async {
+    final data = await _request(
+      'GET',
+      '/lists',
+      query: {
+        'item_type': ?itemType,
+        'item_id': ?itemId?.toString(),
+      },
+    ) as List<dynamic>;
+    return data.whereType<Map<String, dynamic>>().map(CustomListSummary.fromJson).toList();
+  }
+
+  Future<List<CustomListSummary>> getUserLists(String username) async {
+    final data = await _request(
+      'GET',
+      '/lists/users/${Uri.encodeComponent(username)}',
+    ) as List<dynamic>;
+    return data.whereType<Map<String, dynamic>>().map(CustomListSummary.fromJson).toList();
+  }
+
+  Future<CustomListSummary> createList({
+    required String name,
+    String? description,
+    bool isPublic = true,
+  }) async {
+    final data = await _request(
+      'POST',
+      '/lists',
+      body: {
+        'name': name,
+        'description': ?description,
+        'is_public': isPublic,
+      },
+    ) as Map<String, dynamic>;
+    return CustomListSummary.fromJson(data);
+  }
+
+  Future<CustomListDetail> getListDetail(int listId) async {
+    final data = await _request('GET', '/lists/$listId') as Map<String, dynamic>;
+    return CustomListDetail.fromJson(data);
+  }
+
+  Future<CustomListSummary> updateList(
+    int listId, {
+    String? name,
+    String? description,
+    bool clearDescription = false,
+    bool? isPublic,
+  }) async {
+    final body = <String, dynamic>{};
+    if (name != null) body['name'] = name;
+    if (clearDescription) {
+      body['description'] = null;
+    } else if (description != null) {
+      body['description'] = description;
+    }
+    if (isPublic != null) body['is_public'] = isPublic;
+    final data = await _request('PATCH', '/lists/$listId', body: body) as Map<String, dynamic>;
+    return CustomListSummary.fromJson(data);
+  }
+
+  Future<void> deleteList(int listId) async {
+    await _request('DELETE', '/lists/$listId');
+  }
+
+  Future<CustomListItem> addItemToList(
+    int listId, {
+    required String itemType,
+    required int itemId,
+    String? notes,
+  }) async {
+    final data = await _request(
+      'POST',
+      '/lists/$listId/items',
+      body: {
+        'item_type': itemType,
+        'item_id': itemId,
+        if (notes != null && notes.isNotEmpty) 'notes': notes,
+      },
+    ) as Map<String, dynamic>;
+    return CustomListItem.fromJson(data);
+  }
+
+  Future<void> removeMediaFromList(
+    int listId, {
+    required String itemType,
+    required int itemId,
+  }) async {
+    await _request(
+      'DELETE',
+      '/lists/$listId/items/by-media',
+      query: {'item_type': itemType, 'item_id': '$itemId'},
+    );
+  }
+
+  Future<void> removeItemFromList(int listId, int listItemId) async {
+    await _request('DELETE', '/lists/$listId/items/$listItemId');
+  }
+
+  Future<CustomListDetail> reorderList(int listId, List<int> itemIds) async {
+    final data = await _request(
+      'PUT',
+      '/lists/$listId/reorder',
+      body: {'item_ids': itemIds},
+    ) as Map<String, dynamic>;
+    return CustomListDetail.fromJson(data);
+  }
+
   // ---- Backup & Restore ----
 
   Future<List<BackupJob>> getBackupJobs() async {

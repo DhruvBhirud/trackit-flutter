@@ -1339,3 +1339,161 @@ class WatchHistoryItem {
             : null,
       );
 }
+
+class CustomListItem {
+  final int id;
+  final int listId;
+  final String itemType; // 'movie' | 'show'
+  final int position;
+  final String? notes;
+  final String addedAt;
+  final Movie? movie;
+  final ShowModel? show;
+
+  const CustomListItem({
+    required this.id,
+    required this.listId,
+    required this.itemType,
+    required this.position,
+    this.notes,
+    required this.addedAt,
+    this.movie,
+    this.show,
+  });
+
+  factory CustomListItem.fromJson(Map<String, dynamic> j) => CustomListItem(
+        id: _asInt(j['id']) ?? 0,
+        listId: _asInt(j['list_id']) ?? 0,
+        itemType: _asString(j['item_type']),
+        position: _asInt(j['position']) ?? 0,
+        notes: _asNullableString(j['notes']),
+        addedAt: _asString(j['added_at']),
+        movie: j['movie'] is Map<String, dynamic>
+            ? Movie.fromJson(j['movie'] as Map<String, dynamic>)
+            : null,
+        show: j['show'] is Map<String, dynamic>
+            ? ShowModel.fromJson(j['show'] as Map<String, dynamic>)
+            : null,
+      );
+}
+
+class CustomListSummary {
+  final int id;
+  final int userId;
+  final String ownerUsername;
+  final String name;
+  final String? description;
+  final bool isPublic;
+  final int itemsCount;
+  final String createdAt;
+  final String updatedAt;
+  final bool containsItem;
+  final List<String> previewPosters;
+
+  const CustomListSummary({
+    required this.id,
+    required this.userId,
+    required this.ownerUsername,
+    required this.name,
+    this.description,
+    required this.isPublic,
+    required this.itemsCount,
+    required this.createdAt,
+    required this.updatedAt,
+    this.containsItem = false,
+    this.previewPosters = const [],
+  });
+
+  CustomListSummary copyWith({
+    String? name,
+    String? description,
+    bool clearDescription = false,
+    bool? isPublic,
+    int? itemsCount,
+    bool? containsItem,
+    List<String>? previewPosters,
+  }) =>
+      CustomListSummary(
+        id: id,
+        userId: userId,
+        ownerUsername: ownerUsername,
+        name: name ?? this.name,
+        description: clearDescription ? null : (description ?? this.description),
+        isPublic: isPublic ?? this.isPublic,
+        itemsCount: itemsCount ?? this.itemsCount,
+        createdAt: createdAt,
+        updatedAt: updatedAt,
+        containsItem: containsItem ?? this.containsItem,
+        previewPosters: previewPosters ?? this.previewPosters,
+      );
+
+  factory CustomListSummary.fromJson(Map<String, dynamic> j) => CustomListSummary(
+        id: _asInt(j['id']) ?? 0,
+        userId: _asInt(j['user_id']) ?? 0,
+        ownerUsername: _asString(j['owner_username']),
+        name: _asString(j['name']),
+        description: _asNullableString(j['description']),
+        isPublic: _asBool(j['is_public'], fallback: true),
+        itemsCount: _asInt(j['items_count']) ?? 0,
+        createdAt: _asString(j['created_at']),
+        updatedAt: _asString(j['updated_at']),
+        containsItem: _asBool(j['contains_item']),
+        previewPosters: ((j['preview_posters'] as List?) ?? const [])
+            .map((e) => e.toString())
+            .toList(),
+      );
+}
+
+class CustomListDetail extends CustomListSummary {
+  final List<CustomListItem> items;
+
+  const CustomListDetail({
+    required super.id,
+    required super.userId,
+    required super.ownerUsername,
+    required super.name,
+    super.description,
+    required super.isPublic,
+    required super.itemsCount,
+    required super.createdAt,
+    required super.updatedAt,
+    super.containsItem,
+    super.previewPosters,
+    required this.items,
+  });
+
+  CustomListDetail copyWithItems(List<CustomListItem> nextItems) => CustomListDetail(
+        id: id,
+        userId: userId,
+        ownerUsername: ownerUsername,
+        name: name,
+        description: description,
+        isPublic: isPublic,
+        itemsCount: nextItems.length,
+        createdAt: createdAt,
+        updatedAt: updatedAt,
+        containsItem: containsItem,
+        previewPosters: previewPosters,
+        items: nextItems,
+      );
+
+  factory CustomListDetail.fromJson(Map<String, dynamic> j) => CustomListDetail(
+        id: _asInt(j['id']) ?? 0,
+        userId: _asInt(j['user_id']) ?? 0,
+        ownerUsername: _asString(j['owner_username']),
+        name: _asString(j['name']),
+        description: _asNullableString(j['description']),
+        isPublic: _asBool(j['is_public'], fallback: true),
+        itemsCount: _asInt(j['items_count']) ?? 0,
+        createdAt: _asString(j['created_at']),
+        updatedAt: _asString(j['updated_at']),
+        containsItem: _asBool(j['contains_item']),
+        previewPosters: ((j['preview_posters'] as List?) ?? const [])
+            .map((e) => e.toString())
+            .toList(),
+        items: ((j['items'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(CustomListItem.fromJson)
+            .toList(),
+      );
+}

@@ -213,6 +213,10 @@ class AppStateScope extends InheritedNotifier<AppState> {
     assert(scope != null, 'AppStateScope not found in widget tree');
     return scope!.notifier!;
   }
+
+  static AppState? maybeOf(BuildContext context) {
+    return context.dependOnInheritedWidgetOfExactType<AppStateScope>()?.notifier;
+  }
 }
 
 /// Concurrent per-key busy tracker (matches React's useBusySet).

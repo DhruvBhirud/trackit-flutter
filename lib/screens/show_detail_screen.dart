@@ -5,6 +5,7 @@ import '../models/models.dart';
 import '../services/api_client.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/add_to_list_sheet.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/pagination_bar.dart';
@@ -568,6 +569,23 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                               ? 'Remove from Watchlist'
                               : 'Add to Watchlist',
                         ),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: _bulkBusy
+                            ? null
+                            : () => showAddToListSheet(
+                                  context,
+                                  itemType: 'show',
+                                  localId: show.id,
+                                  tmdbId: show.tmdbId,
+                                  title: show.name,
+                                ),
+                        icon: const Icon(
+                          Icons.playlist_add,
+                          size: 16,
+                          color: AppColors.indigoLight,
+                        ),
+                        label: const Text('Add to List'),
                       ),
                       OutlinedButton.icon(
                         onPressed: _bulkBusy ? null : _toggleHidden,

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../config/app_config.dart';
 import '../models/models.dart';
+import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import 'add_to_list_sheet.dart';
 import 'liquid_glass.dart';
 import 'poster_image.dart';
 
@@ -235,6 +237,32 @@ class DiscoverCard extends StatelessWidget {
                                 ? AppColors.cyan.withValues(alpha: 0.5)
                                 : AppColors.borderStrong,
                           ),
+                        ),
+                      ),
+                    if (AppStateScope.maybeOf(context)?.isLoggedIn == true)
+                      OutlinedButton.icon(
+                        onPressed: () => showAddToListSheet(
+                          context,
+                          itemType: item.mediaType == 'movie' ? 'movie' : 'show',
+                          localId: item.localId,
+                          tmdbId: item.tmdbId,
+                          title: item.title,
+                        ),
+                        icon: const Icon(
+                          Icons.playlist_add,
+                          size: 14,
+                          color: AppColors.indigoLight,
+                        ),
+                        label: const Text(
+                          'List',
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          backgroundColor: AppColors.surfaceMuted,
+                          side: const BorderSide(color: AppColors.borderStrong),
                         ),
                       ),
                   ],
