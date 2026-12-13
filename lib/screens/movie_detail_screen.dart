@@ -67,20 +67,44 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
     if (mounted) setState(() => _status = st);
   }
 
-  Future<void> _logWatch() async {
+  Future<void> _logWatch({DateTime? watchedAt}) async {
     final app = AppStateScope.of(context);
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      await app.api.watchMovie(widget.movieId);
+      await app.api.watchMovie(widget.movieId, watchedAt: watchedAt);
       await _refreshStatus();
     } on ApiException catch (e) {
       setState(() => _error = e.message);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _logWatchPastDate() async {
+    final now = DateTime.now();
+    final pickedDate = await showDatePicker(
+      context: context,
+      initialDate: now,
+      firstDate: DateTime(1950),
+      lastDate: now.add(const Duration(days: 1)),
+    );
+    if (pickedDate == null || !mounted) return;
+    final pickedTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(now),
+    );
+    if (!mounted) return;
+    final combined = DateTime(
+      pickedDate.year,
+      pickedDate.month,
+      pickedDate.day,
+      pickedTime?.hour ?? 20,
+      pickedTime?.minute ?? 0,
+    );
+    await _logWatch(watchedAt: combined);
   }
 
   Future<void> _toggleWatchlist() async {
@@ -218,6 +242,11 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                                           : 'Mark as Watched',
                                     ),
                                     style: FilledButton.styleFrom(backgroundColor: AppColors.emerald),
+                                  ),
+                                  OutlinedButton.icon(
+                                    onPressed: _busy ? null : _logWatchPastDate,
+                                    icon: const Icon(Icons.history, size: 16),
+                                    label: const Text('Log Past Date'),
                                   ),
                                   OutlinedButton.icon(
                                     onPressed: _busy ? null : _toggleWatchlist,

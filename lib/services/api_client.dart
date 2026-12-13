@@ -506,8 +506,12 @@ class TrackItApiClient {
     return MovieUserStatus.fromJson(data);
   }
 
-  Future<void> watchMovie(int movieId) async {
-    await _request('POST', '/tracking/movies/$movieId/watch');
+  Future<void> watchMovie(int movieId, {DateTime? watchedAt}) async {
+    await _request(
+      'POST',
+      '/tracking/movies/$movieId/watch',
+      body: watchedAt != null ? {'watched_at': watchedAt.toUtc().toIso8601String()} : null,
+    );
   }
 
   Future<ShowProgress> getShowProgress(int showId) async {
@@ -515,8 +519,12 @@ class TrackItApiClient {
     return ShowProgress.fromJson(data);
   }
 
-  Future<void> watchShow(int showId) async {
-    await _request('POST', '/tracking/shows/$showId/watch');
+  Future<void> watchShow(int showId, {DateTime? watchedAt}) async {
+    await _request(
+      'POST',
+      '/tracking/shows/$showId/watch',
+      body: watchedAt != null ? {'watched_at': watchedAt.toUtc().toIso8601String()} : null,
+    );
   }
 
   Future<void> unwatchShow(int showId) async {
@@ -527,10 +535,12 @@ class TrackItApiClient {
     int episodeId, {
     bool markPreviousInSeason = false,
     bool markPreviousSeasons = false,
+    DateTime? watchedAt,
   }) async {
     await _request('POST', '/tracking/episodes/$episodeId/watch', body: {
       'mark_previous_in_season': markPreviousInSeason,
       'mark_previous_seasons': markPreviousSeasons,
+      if (watchedAt != null) 'watched_at': watchedAt.toUtc().toIso8601String(),
     });
   }
 
@@ -538,8 +548,39 @@ class TrackItApiClient {
     await _request('DELETE', '/tracking/episodes/$episodeId/watch');
   }
 
-  Future<void> watchSeason(int seasonId, {bool rewatch = false}) async {
-    await _request('POST', '/tracking/seasons/$seasonId/watch', body: {'rewatch': rewatch});
+  Future<void> watchSeason(int seasonId, {bool rewatch = false, DateTime? watchedAt}) async {
+    await _request('POST', '/tracking/seasons/$seasonId/watch', body: {
+      'rewatch': rewatch,
+      if (watchedAt != null) 'watched_at': watchedAt.toUtc().toIso8601String(),
+    });
+  }
+
+  Future<PaginatedResponse<WatchHistoryItem>> getHistory({
+    int page = 1,
+    int limit = 24,
+    String? itemType,
+    String? q,
+  }) async {
+    final data = await _request('GET', '/tracking/history', query: {
+      'page': '$page',
+      'limit': '$limit',
+      'item_type': itemType,
+      'q': q,
+    }) as Map<String, dynamic>;
+    return PaginatedResponse.fromJson(data, WatchHistoryItem.fromJson);
+  }
+
+  Future<WatchHistoryItem> updateHistoryEntry(int historyId, DateTime watchedAt) async {
+    final data = await _request(
+      'PATCH',
+      '/tracking/history/$historyId',
+      body: {'watched_at': watchedAt.toUtc().toIso8601String()},
+    ) as Map<String, dynamic>;
+    return WatchHistoryItem.fromJson(data);
+  }
+
+  Future<void> deleteHistoryEntry(int historyId) async {
+    await _request('DELETE', '/tracking/history/$historyId');
   }
 
   Future<void> unwatchSeason(int seasonId) async {

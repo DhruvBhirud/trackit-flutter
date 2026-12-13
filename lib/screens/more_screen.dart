@@ -10,6 +10,7 @@ import 'activate_device_screen.dart';
 import 'auth_screens.dart';
 import 'calendar_screen.dart';
 import 'community_screen.dart';
+import 'history_screen.dart';
 import 'public_profile_screen.dart';
 import 'settings_api_apps_screen.dart';
 import 'settings_backup_screen.dart';
@@ -157,6 +158,15 @@ class MoreScreen extends StatelessWidget {
               subtitle: 'Schedule for upcoming episodes, movie releases & .ics sync',
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const CalendarScreen()),
+              ),
+            ),
+            _MenuTile(
+              icon: CupertinoIcons.clock,
+              badgeColor: const Color(0xFF6366F1),
+              title: 'Watch History',
+              subtitle: 'Chronological timeline, edit watch dates, or remove plays',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const HistoryScreen()),
               ),
             ),
             _MenuTile(

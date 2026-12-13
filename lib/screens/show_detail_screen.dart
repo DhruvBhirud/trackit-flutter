@@ -103,6 +103,7 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
     int episodeId, {
     bool markPrevInSeason = false,
     bool markPrevSeasons = false,
+    DateTime? watchedAt,
   }) async {
     HapticFeedback.lightImpact();
     final app = AppStateScope.of(context);
@@ -120,6 +121,7 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
         episodeId,
         markPreviousInSeason: markPrevInSeason,
         markPreviousSeasons: markPrevSeasons,
+        watchedAt: watchedAt,
       );
       await _refreshProgress();
     } on ApiException catch (e) {
@@ -135,6 +137,30 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
         });
       }
     }
+  }
+
+  Future<void> _backdateEpisode(Episode ep) async {
+    final now = DateTime.now();
+    final pickedDate = await showDatePicker(
+      context: context,
+      initialDate: now,
+      firstDate: DateTime(1950),
+      lastDate: now.add(const Duration(days: 1)),
+    );
+    if (pickedDate == null || !mounted) return;
+    final pickedTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(now),
+    );
+    if (!mounted) return;
+    final combined = DateTime(
+      pickedDate.year,
+      pickedDate.month,
+      pickedDate.day,
+      pickedTime?.hour ?? 20,
+      pickedTime?.minute ?? 0,
+    );
+    await _watchEpisode(ep.id, watchedAt: combined);
   }
 
   Future<void> _unwatchEpisode(int episodeId) async {
@@ -791,6 +817,20 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                         ),
                       ),
                     ],
+            ),
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: epBusy ? null : () => _backdateEpisode(ep),
+                icon: const Icon(Icons.history, size: 14),
+                label: const Text('Log Past Date', style: TextStyle(fontSize: 11)),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+              ),
             ),
           ],
         ],

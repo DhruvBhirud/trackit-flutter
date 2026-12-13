@@ -812,4 +812,69 @@ void main() {
       expect(find.text('Evil Dead II'), findsOneWidget);
     });
   });
+
+  group('Watch History & Backdating API & Models', () {
+    test('ApiClient queries history, updates watched_at, and deletes play', () async {
+      final calls = <String>[];
+      final client = MockClient((request) async {
+        calls.add('${request.method} ${request.url.path}');
+        if (request.url.path == '/api/v1/tracking/history' && request.method == 'GET') {
+          return http.Response(
+            jsonEncode({
+              'items': [
+                {
+                  'id': 88,
+                  'item_type': 'movie',
+                  'watched_at': '2025-11-01T20:00:00Z',
+                  'action': 'watch',
+                  'movie': {
+                    'id': 10,
+                    'tmdb_id': 278,
+                    'slug': 'shawshank',
+                    'title': 'The Shawshank Redemption',
+                    'overview': '',
+                    'poster_path': '',
+                    'backdrop_path': '',
+                  },
+                },
+              ],
+              'total': 1,
+              'page': 1,
+              'limit': 24,
+              'pages': 1,
+              'has_next': false,
+              'has_prev': false,
+            }),
+            200,
+          );
+        }
+        if (request.url.path == '/api/v1/tracking/history/88' && request.method == 'PATCH') {
+          return http.Response(
+            jsonEncode({
+              'id': 88,
+              'item_type': 'movie',
+              'watched_at': '2024-01-15T20:00:00Z',
+              'action': 'watch',
+            }),
+            200,
+          );
+        }
+        return http.Response('{"removed":1}', 200);
+      });
+
+      final api = TrackItApiClient(httpClient: client)
+        ..configure(baseUrl: 'https://api.example.com');
+      final hist = await api.getHistory();
+      expect(hist.items.single.movie?.title, 'The Shawshank Redemption');
+      final updated = await api.updateHistoryEntry(88, DateTime.utc(2024, 1, 15, 20));
+      expect(updated.watchedAt, '2024-01-15T20:00:00Z');
+      await api.deleteHistoryEntry(88);
+
+      expect(calls, [
+        'GET /api/v1/tracking/history',
+        'PATCH /api/v1/tracking/history/88',
+        'DELETE /api/v1/tracking/history/88',
+      ]);
+    });
+  });
 }

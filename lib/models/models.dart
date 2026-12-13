@@ -1303,3 +1303,39 @@ class CalendarResponse {
             .toList(),
       );
 }
+
+class WatchHistoryItem {
+  final int id;
+  final String itemType; // 'movie' | 'episode'
+  final String watchedAt;
+  final String action;
+  final Movie? movie;
+  final ShowModel? show;
+  final Episode? episode;
+
+  const WatchHistoryItem({
+    required this.id,
+    required this.itemType,
+    required this.watchedAt,
+    required this.action,
+    this.movie,
+    this.show,
+    this.episode,
+  });
+
+  factory WatchHistoryItem.fromJson(Map<String, dynamic> j) => WatchHistoryItem(
+        id: _asInt(j['id']) ?? 0,
+        itemType: _asString(j['item_type']),
+        watchedAt: _asString(j['watched_at']),
+        action: _asString(j['action']),
+        movie: j['movie'] is Map<String, dynamic>
+            ? Movie.fromJson(j['movie'] as Map<String, dynamic>)
+            : null,
+        show: j['show'] is Map<String, dynamic>
+            ? ShowModel.fromJson(j['show'] as Map<String, dynamic>)
+            : null,
+        episode: j['episode'] is Map<String, dynamic>
+            ? Episode.fromJson(j['episode'] as Map<String, dynamic>)
+            : null,
+      );
+}
