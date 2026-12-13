@@ -329,6 +329,7 @@ class ShowProgress {
   final int totalEpisodes;
   final double progressPercent;
   final String status;
+  final bool hidden;
   final String? lastWatchedAt;
   final Episode? nextEpisode;
   final List<int> watchedEpisodeIds;
@@ -343,6 +344,7 @@ class ShowProgress {
     required this.totalEpisodes,
     required this.progressPercent,
     required this.status,
+    this.hidden = false,
     this.lastWatchedAt,
     this.nextEpisode,
     required this.watchedEpisodeIds,
@@ -352,6 +354,7 @@ class ShowProgress {
   });
 
   ShowProgress copyWith({
+    bool? hidden,
     int? watchlistId,
     bool clearWatchlist = false,
     int? rating,
@@ -364,6 +367,7 @@ class ShowProgress {
         totalEpisodes: totalEpisodes,
         progressPercent: progressPercent,
         status: status,
+        hidden: hidden ?? this.hidden,
         lastWatchedAt: lastWatchedAt,
         nextEpisode: nextEpisode,
         watchedEpisodeIds: watchedEpisodeIds,
@@ -387,6 +391,7 @@ class ShowProgress {
       totalEpisodes: _asInt(j['total_episodes']) ?? 0,
       progressPercent: _asDouble(j['progress_percent']),
       status: _asString(j['status']),
+      hidden: _asBool(j['hidden']),
       lastWatchedAt: _asNullableString(j['last_watched_at']),
       nextEpisode: j['next_episode'] is Map<String, dynamic>
           ? Episode.fromJson(j['next_episode'] as Map<String, dynamic>)

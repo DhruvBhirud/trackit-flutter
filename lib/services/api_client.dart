@@ -405,6 +405,29 @@ class TrackItApiClient {
 
   // ---- Tracking, Watchlist, Ratings ----
 
+  Future<PaginatedResponse<MyShowItem>> getUpNext({
+    int page = 1,
+    int limit = 12,
+    String sort = 'last_watched',
+    String? q,
+  }) async {
+    final data = await _request('GET', '/tracking/up-next', query: {
+      'page': '$page',
+      'limit': '$limit',
+      'sort': sort,
+      'q': q,
+    }) as Map<String, dynamic>;
+    return PaginatedResponse.fromJson(data, MyShowItem.fromJson);
+  }
+
+  Future<void> hideShow(int showId) async {
+    await _request('POST', '/tracking/shows/$showId/hide');
+  }
+
+  Future<void> unhideShow(int showId) async {
+    await _request('DELETE', '/tracking/shows/$showId/hide');
+  }
+
   Future<PaginatedResponse<MyShowItem>> getMyShows({
     int page = 1,
     int limit = 12,

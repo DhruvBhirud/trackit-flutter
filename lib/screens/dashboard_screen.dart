@@ -32,6 +32,11 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   final TextEditingController _searchController = TextEditingController();
 
+  PaginatedResponse<MyShowItem> _upNextPage = PaginatedResponse.empty(limit: 12);
+  bool _upNextLoading = true;
+  String? _upNextError;
+  String _upNextSort = 'last_watched'; // last_watched | air_date
+
   PaginatedResponse<MyShowItem> _showsPage = PaginatedResponse.empty(limit: 12);
   bool _showsLoading = true;
   String? _showsError;
@@ -45,6 +50,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   String? _discoverError;
 
   final BusyTracker<int> _watchingNextEpIds = BusyTracker<int>();
+  final BusyTracker<int> _hidingShowIds = BusyTracker<int>();
   final BusyTracker<int> _markingShowIds = BusyTracker<int>();
   final BusyTracker<int> _watchlistShowIds = BusyTracker<int>();
   final BusyTracker<int> _importingTmdbIds = BusyTracker<int>();
@@ -92,9 +98,49 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Future<void> _loadAll({bool forceRefresh = false}) async {
     await Future.wait([
+      _loadUpNext(forceRefresh: forceRefresh),
       _loadMyShows(forceRefresh: forceRefresh),
       _loadDiscoverShows(forceRefresh: forceRefresh),
     ]);
+  }
+
+  Future<void> _loadUpNext({bool forceRefresh = false}) async {
+    final app = AppStateScope.of(context);
+    if (!app.isLoggedIn) {
+      if (mounted) {
+        setState(() {
+          _upNextPage = PaginatedResponse.empty(limit: 12);
+          _upNextLoading = false;
+          _upNextError = null;
+        });
+      }
+      return;
+    }
+
+    setState(() {
+      _upNextLoading = true;
+      _upNextError = null;
+    });
+    try {
+      final res = await app.api.getUpNext(
+        page: 1,
+        limit: 12,
+        sort: _upNextSort,
+      );
+      if (mounted) {
+        setState(() {
+          _upNextPage = res;
+          _upNextLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _upNextError = ApiException.readable(e);
+          _upNextLoading = false;
+        });
+      }
+    }
   }
 
   Future<void> _loadMyShows({bool forceRefresh = false}) async {
@@ -191,11 +237,43 @@ class _DashboardScreenState extends State<DashboardScreen> {
     setState(() => _watchingNextEpIds.add(item.show.id));
     try {
       await AppStateScope.of(context).api.watchEpisode(ep.id);
-      await _loadMyShows(forceRefresh: true);
+      await Future.wait([
+        _loadUpNext(forceRefresh: true),
+        _loadMyShows(forceRefresh: true),
+      ]);
     } catch (e) {
       _showSnack(ApiException.readable(e), error: true);
     } finally {
       if (mounted) setState(() => _watchingNextEpIds.remove(item.show.id));
+    }
+  }
+
+  Future<void> _toggleHideShow(MyShowItem item) async {
+    if (_hidingShowIds.has(item.show.id)) return;
+    if (!_requireLogin()) return;
+    final api = AppStateScope.of(context).api;
+    final currentlyHidden = item.progress.hidden;
+
+    setState(() => _hidingShowIds.add(item.show.id));
+    try {
+      if (currentlyHidden) {
+        await api.unhideShow(item.show.id);
+      } else {
+        await api.hideShow(item.show.id);
+      }
+      await Future.wait([
+        _loadUpNext(forceRefresh: true),
+        _loadMyShows(forceRefresh: true),
+      ]);
+      _showSnack(
+        currentlyHidden
+            ? 'Restored "${item.show.name}" back to Up Next'
+            : 'Dropped "${item.show.name}" from Up Next',
+      );
+    } catch (e) {
+      _showSnack(ApiException.readable(e), error: true);
+    } finally {
+      if (mounted) setState(() => _hidingShowIds.remove(item.show.id));
     }
   }
 
@@ -215,7 +293,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     setState(() => _markingShowIds.add(item.show.id));
     try {
       await AppStateScope.of(context).api.watchShow(item.show.id);
-      await _loadMyShows(forceRefresh: true);
+      await Future.wait([
+        _loadUpNext(forceRefresh: true),
+        _loadMyShows(forceRefresh: true),
+      ]);
       _showSnack('Marked "${item.show.name}" as watched');
     } catch (e) {
       _showSnack(ApiException.readable(e), error: true);
@@ -314,7 +395,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
             .map((d) => d.tmdbId == item.tmdbId ? d.copyWith(localId: localId) : d)
             .toList();
       });
-      await _loadMyShows(forceRefresh: true);
+      await Future.wait([
+        _loadUpNext(forceRefresh: true),
+        _loadMyShows(forceRefresh: true),
+      ]);
       _showSnack('Marked "${item.title}" as watched');
     } catch (e) {
       _showSnack(ApiException.readable(e), error: true);
@@ -350,7 +434,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void _openShowDetail(int showId) {
     Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => ShowDetailScreen(showId: showId)))
-        .then((_) => _loadMyShows(forceRefresh: true));
+        .then((_) {
+      if (mounted) {
+        _loadUpNext(forceRefresh: true);
+        _loadMyShows(forceRefresh: true);
+      }
+    });
   }
 
   @override
@@ -407,6 +496,89 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
           ] else ...[
+            // Up Next Deck
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.play_circle_outline, size: 20, color: AppColors.emeraldLight),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Up Next (${_upNextPage.total})',
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ),
+                Row(
+                  children: [
+                    ChoiceChip(
+                      label: const Text('Recent', style: TextStyle(fontSize: 11)),
+                      visualDensity: VisualDensity.compact,
+                      selected: _upNextSort == 'last_watched',
+                      onSelected: (_) {
+                        if (_upNextSort == 'last_watched') return;
+                        setState(() => _upNextSort = 'last_watched');
+                        _loadUpNext(forceRefresh: true);
+                      },
+                    ),
+                    const SizedBox(width: 6),
+                    ChoiceChip(
+                      label: const Text('Air Date', style: TextStyle(fontSize: 11)),
+                      visualDensity: VisualDensity.compact,
+                      selected: _upNextSort == 'air_date',
+                      onSelected: (_) {
+                        if (_upNextSort == 'air_date') return;
+                        setState(() => _upNextSort = 'air_date');
+                        _loadUpNext(forceRefresh: true);
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            if (_upNextLoading)
+              const ShimmerMediaCardList(itemCount: 1)
+            else if (_upNextError != null)
+              _ErrorCard(
+                message: _upNextError!,
+                onRetry: () => _loadUpNext(forceRefresh: true),
+              )
+            else if (_upNextPage.items.isEmpty)
+              GlassCard(
+                borderRadius: 16,
+                padding: const EdgeInsets.all(16),
+                child: const Text(
+                  "You're all caught up! Watch an episode from a show to add it to Up Next.",
+                  style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                ),
+              )
+            else
+              SizedBox(
+                height: 186,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _upNextPage.items.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 10),
+                  itemBuilder: (context, idx) {
+                    final item = _upNextPage.items[idx];
+                    return SizedBox(
+                      width: 288,
+                      child: _UpNextCard(
+                        item: item,
+                        nextBusy: _watchingNextEpIds.has(item.show.id),
+                        hideBusy: _hidingShowIds.has(item.show.id),
+                        onOpen: () => _openShowDetail(item.show.id),
+                        onMarkNext: () => _markNextEpisode(item),
+                        onDropShow: () => _toggleHideShow(item),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            const SizedBox(height: 22),
+
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -469,6 +641,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ('watching', 'Watching'),
                     ('completed', 'Completed'),
                     ('plan_to_watch', 'Plan to Watch'),
+                    ('hidden', 'Dropped'),
                   ])
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
@@ -526,10 +699,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     nextBusy: _watchingNextEpIds.has(item.show.id),
                     markAllBusy: _markingShowIds.has(item.show.id),
                     watchlistBusy: _watchlistShowIds.has(item.show.id),
+                    hideBusy: _hidingShowIds.has(item.show.id),
                     onOpen: () => _openShowDetail(item.show.id),
                     onMarkNext: () => _markNextEpisode(item),
                     onMarkAll: () => _markAllShow(item),
                     onToggleWatchlist: () => _toggleShowWatchlist(item),
+                    onToggleHide: () => _toggleHideShow(item),
                   ),
                 ),
               PaginationBar(
@@ -614,25 +789,154 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 }
 
+class _UpNextCard extends StatelessWidget {
+  final MyShowItem item;
+  final bool nextBusy;
+  final bool hideBusy;
+  final VoidCallback onOpen;
+  final VoidCallback onMarkNext;
+  final VoidCallback onDropShow;
+
+  const _UpNextCard({
+    required this.item,
+    required this.nextBusy,
+    required this.hideBusy,
+    required this.onOpen,
+    required this.onMarkNext,
+    required this.onDropShow,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = item.progress;
+    final nextEp = p.nextEpisode;
+    final pct = (p.progressPercent.clamp(0, 100)) / 100.0;
+
+    return GlassCard(
+      borderRadius: 18,
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              GestureDetector(
+                onTap: onOpen,
+                child: PosterImage(
+                  path: item.show.posterPath,
+                  width: 62,
+                  height: 92,
+                  size: 'w185',
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    GestureDetector(
+                      onTap: onOpen,
+                      child: Text(
+                        item.show.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    if (nextEp != null) ...[
+                      Text(
+                        'S${nextEp.seasonNumber}E${nextEp.episodeNumber}${nextEp.airDate != null ? ' · ${nextEp.airDate}' : ''}',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.indigoLight,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        nextEp.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: LinearProgressIndicator(
+                        value: pct,
+                        minHeight: 5,
+                        backgroundColor: AppColors.surfaceMuted,
+                        color: AppColors.emerald,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${p.episodesWatched}/${p.airedEpisodes} aired (${p.progressPercent.toStringAsFixed(0)}%)',
+                      style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: (nextBusy || hideBusy || nextEp == null) ? null : onMarkNext,
+                  icon: const Icon(Icons.check, size: 15),
+                  label: Text(
+                    nextBusy ? 'Marking...' : 'Mark Next Episode',
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.emerald,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              IconButton.outlined(
+                onPressed: (hideBusy || nextBusy) ? null : onDropShow,
+                tooltip: 'Drop / Hide Show',
+                icon: const Icon(Icons.visibility_off_outlined, size: 18),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _MyShowCard extends StatelessWidget {
   final MyShowItem item;
   final bool nextBusy;
   final bool markAllBusy;
   final bool watchlistBusy;
+  final bool hideBusy;
   final VoidCallback onOpen;
   final VoidCallback onMarkNext;
   final VoidCallback onMarkAll;
   final VoidCallback onToggleWatchlist;
+  final VoidCallback onToggleHide;
 
   const _MyShowCard({
     required this.item,
     required this.nextBusy,
     required this.markAllBusy,
     required this.watchlistBusy,
+    required this.hideBusy,
     required this.onOpen,
     required this.onMarkNext,
     required this.onMarkAll,
     required this.onToggleWatchlist,
+    required this.onToggleHide,
   });
 
   @override
@@ -783,6 +1087,16 @@ class _MyShowCard extends StatelessWidget {
                   inWatchlist ? Icons.bookmark : Icons.bookmark_border,
                   size: 18,
                   color: inWatchlist ? AppColors.amberLight : AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(width: 4),
+              IconButton.outlined(
+                onPressed: hideBusy ? null : onToggleHide,
+                tooltip: p.hidden ? 'Restore to Up Next' : 'Drop / Hide Show',
+                icon: Icon(
+                  p.hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                  size: 18,
+                  color: p.hidden ? AppColors.amberLight : AppColors.textSecondary,
                 ),
               ),
             ],

@@ -342,6 +342,28 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
     }
   }
 
+  Future<void> _toggleHidden() async {
+    if (_show == null) return;
+    final app = AppStateScope.of(context);
+    final currentlyHidden = _progress?.hidden ?? false;
+    setState(() {
+      _bulkBusy = true;
+      _error = null;
+    });
+    try {
+      if (currentlyHidden) {
+        await app.api.unhideShow(_show!.id);
+      } else {
+        await app.api.hideShow(_show!.id);
+      }
+      await _refreshProgress();
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _bulkBusy = false);
+    }
+  }
+
   Future<void> _toggleWatchlist() async {
     if (_show == null) return;
     final app = AppStateScope.of(context);
@@ -518,6 +540,23 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                           _progress?.watchlistId != null
                               ? 'Remove from Watchlist'
                               : 'Add to Watchlist',
+                        ),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: _bulkBusy ? null : _toggleHidden,
+                        icon: Icon(
+                          (_progress?.hidden ?? false)
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                          size: 16,
+                          color: (_progress?.hidden ?? false)
+                              ? AppColors.amberLight
+                              : AppColors.textSecondary,
+                        ),
+                        label: Text(
+                          (_progress?.hidden ?? false)
+                              ? 'Restore to Up Next'
+                              : 'Drop / Hide Show',
                         ),
                       ),
                       if (_watchedIds.isNotEmpty)

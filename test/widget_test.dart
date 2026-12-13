@@ -566,4 +566,77 @@ void main() {
       expect(prefs.getString('trackit_token'), 'cold-start-jwt');
     });
   });
+
+  group('Up Next & Drop/Hide API & Models', () {
+    test('ShowProgress parses hidden flag and ApiClient hits up-next and hide endpoints', () async {
+      final seenRequests = <String>[];
+      final client = MockClient((request) async {
+        seenRequests.add('${request.method} ${request.url.path}${request.url.hasQuery ? '?${request.url.query}' : ''}');
+        if (request.url.path == '/api/v1/tracking/up-next') {
+          return http.Response(
+            jsonEncode({
+              'items': [
+                {
+                  'show': {
+                    'id': 42,
+                    'tmdb_id': 1399,
+                    'slug': 'game-of-thrones',
+                    'name': 'Game of Thrones',
+                    'overview': 'Westeros',
+                    'poster_path': '/got.jpg',
+                    'backdrop_path': '',
+                    'status': 'Ended',
+                    'total_episodes': 73,
+                  },
+                  'progress': {
+                    'show_id': 42,
+                    'episodes_watched': 1,
+                    'aired_episodes': 10,
+                    'total_episodes': 73,
+                    'progress_percent': 10.0,
+                    'status': 'watching',
+                    'hidden': false,
+                    'next_episode': {
+                      'id': 501,
+                      'season_number': 1,
+                      'episode_number': 2,
+                      'name': 'The Kingsroad',
+                      'overview': '',
+                      'air_date': '2011-04-24',
+                      'still_path': '',
+                    },
+                  },
+                },
+              ],
+              'total': 1,
+              'page': 1,
+              'limit': 12,
+              'pages': 1,
+              'has_next': false,
+              'has_prev': false,
+            }),
+            200,
+          );
+        }
+        return http.Response('{"show_id":42,"hidden":true,"status":"watching"}', 200);
+      });
+
+      final api = TrackItApiClient(httpClient: client)
+        ..configure(baseUrl: 'https://api.example.com');
+      final page = await api.getUpNext(sort: 'air_date');
+      expect(page.total, 1);
+      expect(page.items.first.progress.hidden, isFalse);
+      expect(page.items.first.progress.nextEpisode?.episodeNumber, 2);
+      expect(page.items.first.progress.copyWith(hidden: true).hidden, isTrue);
+
+      await api.hideShow(42);
+      await api.unhideShow(42);
+
+      expect(seenRequests, [
+        'GET /api/v1/tracking/up-next?page=1&limit=12&sort=air_date',
+        'POST /api/v1/tracking/shows/42/hide',
+        'DELETE /api/v1/tracking/shows/42/hide',
+      ]);
+    });
+  });
 }
