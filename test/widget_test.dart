@@ -414,4 +414,88 @@ void main() {
       expect(selected, 1);
     });
   });
+
+  group('Indefinite session persistence', () {
+    const sampleUserJson = {
+      'id': 42,
+      'username': 'indefinite_user',
+      'email': 'indefinite@example.com',
+      'display_name': 'Indefinite User',
+      'timezone': 'UTC',
+      'date_format': 'mdy',
+      'is_private': false,
+      'has_custom_tmdb_api_key': false,
+      'tmdb_api_key_masked': null,
+      'created_at': '2026-01-01T00:00:00Z',
+    };
+
+    test('init restores cached user immediately and keeps token on transient 503', () async {
+      SharedPreferences.setMockInitialValues({
+        'trackit_token': 'persisted-jwt',
+        'trackit_user_json': jsonEncode(sampleUserJson),
+      });
+
+      final client = MockClient((request) async {
+        if (request.url.path == '/api/v1/auth/me') {
+          return http.Response('{"detail":"Upstream busy"}', 503);
+        }
+        return http.Response('{"unread_count":0,"pending_requests_count":0}', 200);
+      });
+
+      final state = AppState(httpClient: client);
+      await state.init();
+      // Let background _syncSessionUser complete.
+      await Future<void>.delayed(Duration.zero);
+
+      expect(state.isLoggedIn, isTrue);
+      expect(state.user?.username, 'indefinite_user');
+      expect(state.api.token, 'persisted-jwt');
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('trackit_token'), 'persisted-jwt');
+    });
+
+    test('init clears persisted session only when /auth/me returns 401', () async {
+      SharedPreferences.setMockInitialValues({
+        'trackit_token': 'revoked-jwt',
+        'trackit_user_json': jsonEncode(sampleUserJson),
+      });
+
+      final client = MockClient((request) async {
+        if (request.url.path == '/api/v1/auth/me') {
+          return http.Response('{"detail":"Invalid token"}', 401);
+        }
+        return http.Response('{"unread_count":0,"pending_requests_count":0}', 200);
+      });
+
+      final state = AppState(httpClient: client);
+      await state.init();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(state.isLoggedIn, isFalse);
+      expect(state.user, isNull);
+      expect(state.api.token, isNull);
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('trackit_token'), isNull);
+      expect(prefs.getString('trackit_user_json'), isNull);
+    });
+
+    test('init preserves token without cached user when /auth/me returns 503', () async {
+      SharedPreferences.setMockInitialValues({
+        'trackit_token': 'cold-start-jwt',
+      });
+
+      final client = MockClient((request) async {
+        return http.Response('{"detail":"Service unavailable"}', 503);
+      });
+
+      final state = AppState(httpClient: client);
+      await state.init();
+
+      expect(state.api.token, 'cold-start-jwt');
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('trackit_token'), 'cold-start-jwt');
+    });
+  });
 }

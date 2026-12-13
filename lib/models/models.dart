@@ -41,6 +41,19 @@ class User {
         tmdbApiKeyMasked: _asNullableString(j['tmdb_api_key_masked']),
         createdAt: _asString(j['created_at']),
       );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'username': username,
+        'email': email,
+        'display_name': displayName,
+        'timezone': timezone,
+        'date_format': dateFormat,
+        'is_private': isPrivate,
+        'has_custom_tmdb_api_key': hasCustomTmdbApiKey,
+        'tmdb_api_key_masked': tmdbApiKeyMasked,
+        'created_at': createdAt,
+      };
 }
 
 class PaginatedResponse<T> {

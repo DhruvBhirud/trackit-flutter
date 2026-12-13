@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -12,6 +13,7 @@ class AppState extends ChangeNotifier {
   AppState({http.Client? httpClient}) : api = TrackItApiClient(httpClient: httpClient);
 
   static const _kTokenKey = 'trackit_token';
+  static const _kUserJsonKey = 'trackit_user_json';
   static const _kBaseUrlKey = 'trackit_api_base_url';
   static const _kRegionKey = 'trackit_watch_region';
 
@@ -37,6 +39,7 @@ class AppState extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     final savedUrl = prefs.getString(_kBaseUrlKey);
     final savedToken = prefs.getString(_kTokenKey);
+    final savedUser = _readPersistedUser(prefs);
     final savedRegion = prefs.getString(_kRegionKey);
 
     if (savedRegion != null && RegExp(r'^[A-Za-z]{2}$').hasMatch(savedRegion)) {
@@ -48,13 +51,18 @@ class AppState extends ChangeNotifier {
     );
 
     if (savedToken != null && savedToken.isNotEmpty) {
-      try {
-        _user = await api.me(timeout: const Duration(seconds: 8));
-        await refreshUnreadCounts(force: true);
-      } catch (_) {
-        _user = null;
-        await prefs.remove(_kTokenKey);
-        api.configure(clearToken: true);
+      if (savedUser != null) {
+        // Restore cached user immediately so offline/slow cold starts keep the session alive.
+        _user = savedUser;
+        _loading = false;
+        notifyListeners();
+        unawaited(_syncSessionUser(prefs));
+        unawaited(refreshUnreadCounts(force: true));
+        return;
+      }
+      await _syncSessionUser(prefs, timeout: const Duration(seconds: 20));
+      if (_user != null) {
+        unawaited(refreshUnreadCounts(force: true));
       }
     }
 
@@ -62,9 +70,57 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  User? _readPersistedUser(SharedPreferences prefs) {
+    final raw = prefs.getString(_kUserJsonKey);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) {
+        final user = User.fromJson(decoded);
+        if (user.id > 0 || user.username.isNotEmpty) return user;
+      }
+    } catch (_) {
+      // Ignore corrupt cache and let /auth/me refresh it.
+    }
+    return null;
+  }
+
+  Future<void> _savePersistedUser(SharedPreferences prefs, User user) async {
+    await prefs.setString(_kUserJsonKey, jsonEncode(user.toJson()));
+  }
+
+  Future<void> _clearPersistedSession(SharedPreferences prefs) async {
+    await prefs.remove(_kTokenKey);
+    await prefs.remove(_kUserJsonKey);
+    api.configure(clearToken: true);
+    _user = null;
+    _unreadCount = 0;
+    _pendingRequestsCount = 0;
+  }
+
+  Future<void> _syncSessionUser(
+    SharedPreferences prefs, {
+    Duration timeout = const Duration(seconds: 20),
+  }) async {
+    try {
+      final freshUser = await api.me(timeout: timeout);
+      _user = freshUser;
+      await _savePersistedUser(prefs, freshUser);
+      notifyListeners();
+    } on ApiException catch (e) {
+      if (e.statusCode == 401) {
+        await _clearPersistedSession(prefs);
+        notifyListeners();
+      }
+    } catch (_) {
+      // Preserve existing token & cached user across network/cold-start errors.
+    }
+  }
+
   Future<void> setAuthSession(String accessToken, User user) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kTokenKey, accessToken);
+    await _savePersistedUser(prefs, user);
     api.configure(token: accessToken);
     _user = user;
     _loading = false;
@@ -75,6 +131,14 @@ class AppState extends ChangeNotifier {
   void setUser(User? nextUser) {
     _user = nextUser;
     notifyListeners();
+    unawaited(() async {
+      final prefs = await SharedPreferences.getInstance();
+      if (nextUser == null) {
+        await prefs.remove(_kUserJsonKey);
+      } else {
+        await _savePersistedUser(prefs, nextUser);
+      }
+    }());
   }
 
   Future<void> setServerUrl(String url) async {
@@ -82,17 +146,16 @@ class AppState extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kBaseUrlKey, normalized);
     api.configure(baseUrl: normalized);
-    _user = null;
-    _unreadCount = 0;
-    _pendingRequestsCount = 0;
     final token = prefs.getString(_kTokenKey);
     if (token != null && token.isNotEmpty) {
-      try {
-        _user = await api.me(timeout: const Duration(seconds: 8));
+      await _syncSessionUser(prefs, timeout: const Duration(seconds: 20));
+      if (_user != null) {
         await refreshUnreadCounts(force: true);
-      } catch (_) {
-        _user = null;
       }
+    } else {
+      _user = null;
+      _unreadCount = 0;
+      _pendingRequestsCount = 0;
     }
     notifyListeners();
   }
@@ -133,11 +196,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> logout() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_kTokenKey);
-    api.configure(clearToken: true);
-    _user = null;
-    _unreadCount = 0;
-    _pendingRequestsCount = 0;
+    await _clearPersistedSession(prefs);
     notifyListeners();
   }
 }
