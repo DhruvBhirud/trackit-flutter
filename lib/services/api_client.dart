@@ -105,6 +105,13 @@ class TrackItApiClient {
 
   void clearCache() => _cache.clear();
 
+  void invalidateUserCache() {
+    _cache.removeWhere(
+      (key, _) =>
+          !key.contains('/catalog/genres') && !key.contains('/catalog/providers'),
+    );
+  }
+
   Uri _uri(String apiPath, [Map<String, String?>? query]) {
     final normalizedPath = apiPath.startsWith('/') ? apiPath : '/$apiPath';
     final uri = Uri.parse('$_baseUrl/api/v1$normalizedPath');
@@ -133,12 +140,13 @@ class TrackItApiClient {
     Map<String, String?>? query,
     Object? body,
     Duration? cacheTtl,
+    bool forceRefresh = false,
     Duration timeout = const Duration(seconds: 25),
   }) async {
     final uri = _uri(path, query);
     final urlKey = '$method:$uri';
 
-    if (method == 'GET' && cacheTtl != null) {
+    if (!forceRefresh && method == 'GET' && cacheTtl != null) {
       final cached = _cache[urlKey];
       if (cached != null && DateTime.now().isBefore(cached.expiresAt)) {
         return cached.data;
@@ -146,7 +154,7 @@ class TrackItApiClient {
       _cache.remove(urlKey);
     }
 
-    if (method == 'GET') {
+    if (!forceRefresh && method == 'GET') {
       final existing = _inflightGets[urlKey];
       if (existing != null) return existing;
     }
@@ -213,7 +221,9 @@ class TrackItApiClient {
         throw ApiException(formatApiErrorDetail(detail, resp.statusCode), resp.statusCode);
       }
 
-      if (method == 'GET' && cacheTtl != null) {
+      if (method != 'GET') {
+        invalidateUserCache();
+      } else if (cacheTtl != null) {
         if (_cache.length >= 200) {
           _cache.remove(_cache.keys.first);
         }
@@ -354,13 +364,20 @@ class TrackItApiClient {
     String mediaType = 'multi',
     int page = 1,
     int limit = 18,
+    bool forceRefresh = false,
   }) async {
-    final data = await _request('GET', '/catalog/search', query: {
-      'q': q,
-      'media_type': mediaType,
-      'page': '$page',
-      'limit': '$limit',
-    }) as Map<String, dynamic>;
+    final data = await _request(
+      'GET',
+      '/catalog/search',
+      query: {
+        'q': q,
+        'media_type': mediaType,
+        'page': '$page',
+        'limit': '$limit',
+      },
+      cacheTtl: const Duration(minutes: 2),
+      forceRefresh: forceRefresh,
+    ) as Map<String, dynamic>;
     return PaginatedResponse.fromJson(data, SearchResult.fromJson);
   }
 
@@ -376,20 +393,27 @@ class TrackItApiClient {
     bool mySubscriptions = false,
     int page = 1,
     int limit = 12,
+    bool forceRefresh = false,
   }) async {
-    final data = await _request('GET', '/catalog/discover', query: {
-      'media_type': mediaType,
-      'category': category,
-      'genre': genre,
-      'country': country,
-      'theme': theme,
-      'sort': sort,
-      if (parentSafe) 'parent_safe': 'true',
-      if (parentSafe) 'cert_country': certCountry,
-      if (mySubscriptions) 'my_subscriptions': 'true',
-      'page': '$page',
-      'limit': '$limit',
-    }) as Map<String, dynamic>;
+    final data = await _request(
+      'GET',
+      '/catalog/discover',
+      query: {
+        'media_type': mediaType,
+        'category': category,
+        'genre': genre,
+        'country': country,
+        'theme': theme,
+        'sort': sort,
+        if (parentSafe) 'parent_safe': 'true',
+        if (parentSafe) 'cert_country': certCountry,
+        if (mySubscriptions) 'my_subscriptions': 'true',
+        'page': '$page',
+        'limit': '$limit',
+      },
+      cacheTtl: const Duration(minutes: 2),
+      forceRefresh: forceRefresh,
+    ) as Map<String, dynamic>;
     return PaginatedResponse.fromJson(data, SearchResult.fromJson);
   }
 
@@ -501,13 +525,20 @@ class TrackItApiClient {
     int limit = 12,
     String sort = 'last_watched',
     String? q,
+    bool forceRefresh = false,
   }) async {
-    final data = await _request('GET', '/tracking/up-next', query: {
-      'page': '$page',
-      'limit': '$limit',
-      'sort': sort,
-      'q': q,
-    }) as Map<String, dynamic>;
+    final data = await _request(
+      'GET',
+      '/tracking/up-next',
+      query: {
+        'page': '$page',
+        'limit': '$limit',
+        'sort': sort,
+        'q': q,
+      },
+      cacheTtl: const Duration(seconds: 45),
+      forceRefresh: forceRefresh,
+    ) as Map<String, dynamic>;
     return PaginatedResponse.fromJson(data, MyShowItem.fromJson);
   }
 
@@ -524,13 +555,20 @@ class TrackItApiClient {
     int limit = 12,
     String? status,
     String? q,
+    bool forceRefresh = false,
   }) async {
-    final data = await _request('GET', '/tracking/my-shows', query: {
-      'page': '$page',
-      'limit': '$limit',
-      'status': status,
-      'q': q,
-    }) as Map<String, dynamic>;
+    final data = await _request(
+      'GET',
+      '/tracking/my-shows',
+      query: {
+        'page': '$page',
+        'limit': '$limit',
+        'status': status,
+        'q': q,
+      },
+      cacheTtl: const Duration(seconds: 45),
+      forceRefresh: forceRefresh,
+    ) as Map<String, dynamic>;
     return PaginatedResponse.fromJson(data, MyShowItem.fromJson);
   }
 
@@ -538,12 +576,19 @@ class TrackItApiClient {
     int page = 1,
     int limit = 12,
     String? q,
+    bool forceRefresh = false,
   }) async {
-    final data = await _request('GET', '/tracking/my-movies', query: {
-      'page': '$page',
-      'limit': '$limit',
-      'q': q,
-    }) as Map<String, dynamic>;
+    final data = await _request(
+      'GET',
+      '/tracking/my-movies',
+      query: {
+        'page': '$page',
+        'limit': '$limit',
+        'q': q,
+      },
+      cacheTtl: const Duration(seconds: 45),
+      forceRefresh: forceRefresh,
+    ) as Map<String, dynamic>;
     return PaginatedResponse.fromJson(data, MyMovieItem.fromJson);
   }
 
@@ -551,12 +596,19 @@ class TrackItApiClient {
     int page = 1,
     int limit = 12,
     String? itemType,
+    bool forceRefresh = false,
   }) async {
-    final data = await _request('GET', '/tracking/watchlist', query: {
-      'page': '$page',
-      'limit': '$limit',
-      'item_type': itemType,
-    }) as Map<String, dynamic>;
+    final data = await _request(
+      'GET',
+      '/tracking/watchlist',
+      query: {
+        'page': '$page',
+        'limit': '$limit',
+        'item_type': itemType,
+      },
+      cacheTtl: const Duration(seconds: 45),
+      forceRefresh: forceRefresh,
+    ) as Map<String, dynamic>;
     return PaginatedResponse.fromJson(data, WatchlistItem.fromJson);
   }
 

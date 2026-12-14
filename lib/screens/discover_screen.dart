@@ -157,16 +157,19 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     } catch (_) {}
   }
 
-  Future<void> _loadUpcoming() async {
+  Future<void> _loadUpcoming({bool forceRefresh = false}) async {
     setState(() => _upcomingLoading = true);
     try {
       final api = AppStateScope.of(context).api;
-      final results = await Future.wait([
-        api.discoverCatalog(mediaType: 'movie', category: 'upcoming', sort: 'soonest', limit: 6),
-        api.discoverCatalog(mediaType: 'tv', category: 'upcoming', sort: 'soonest', limit: 6),
-      ]);
-      final combined = [...results[0].items, ...results[1].items];
-      combined.sort((a, b) => (a.releaseDate ?? '9999-99-99').compareTo(b.releaseDate ?? '9999-99-99'));
+      final res = await api.discoverCatalog(
+        mediaType: 'all',
+        category: 'upcoming',
+        sort: 'soonest',
+        limit: 12,
+        forceRefresh: forceRefresh,
+      );
+      final combined = List<SearchResult>.from(res.items)
+        ..sort((a, b) => (a.releaseDate ?? '9999-99-99').compareTo(b.releaseDate ?? '9999-99-99'));
       if (mounted) {
         setState(() {
           _upcomingItems = combined;
@@ -178,13 +181,13 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     }
   }
 
-  Future<void> _runSearch() async {
+  Future<void> _runSearch({bool forceRefresh = false}) async {
     final q = _searchController.text.trim();
     setState(() {
       _searchQuery = q;
     });
     if (q.isEmpty) {
-      _loadDiscover();
+      _loadDiscover(forceRefresh: forceRefresh);
       return;
     }
     setState(() {
@@ -197,6 +200,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             mediaType: _mediaType == 'all' ? 'multi' : _mediaType,
             page: _page,
             limit: 18,
+            forceRefresh: forceRefresh,
           );
       if (mounted) {
         setState(() {
@@ -214,7 +218,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     }
   }
 
-  Future<void> _loadDiscover() async {
+  Future<void> _loadDiscover({bool forceRefresh = false}) async {
     setState(() {
       _discoverLoading = true;
       _discoverError = null;
@@ -238,6 +242,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
           mySubscriptions: _mySubscriptionsOnly,
           page: _page,
           limit: 12,
+          forceRefresh: forceRefresh,
         ));
       }
       if (fetchMovie) {
@@ -253,6 +258,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
           mySubscriptions: _mySubscriptionsOnly,
           page: _page,
           limit: 12,
+          forceRefresh: forceRefresh,
         ));
       }
       final responses = await Future.wait(futures);
@@ -435,8 +441,8 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       edgeOffset: pad.top,
       onRefresh: () async {
         await Future.wait([
-          _loadUpcoming(),
-          inSearchMode ? _runSearch() : _loadDiscover(),
+          _loadUpcoming(forceRefresh: true),
+          inSearchMode ? _runSearch(forceRefresh: true) : _loadDiscover(forceRefresh: true),
         ]);
       },
       child: ListView(

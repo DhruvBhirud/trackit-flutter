@@ -86,7 +86,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _loadedUserId = userId;
       _loadedBaseUrl = baseUrl;
       Future.microtask(() {
-        if (mounted) _loadAll(forceRefresh: true);
+        if (mounted) _loadAll();
       });
     }
   }
@@ -127,6 +127,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         page: 1,
         limit: 12,
         sort: _upNextSort,
+        forceRefresh: forceRefresh,
       );
       if (mounted) {
         setState(() {
@@ -167,6 +168,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         limit: 12,
         status: _statusFilter == 'all' ? null : _statusFilter,
         q: _search.trim().isEmpty ? null : _search.trim(),
+        forceRefresh: forceRefresh,
       );
       if (mounted) {
         setState(() {
@@ -196,6 +198,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         category: _discoverCategory,
         sort: _discoverCategory == 'upcoming' ? 'soonest' : 'popular',
         limit: 12,
+        forceRefresh: forceRefresh,
       );
       if (mounted) {
         setState(() {

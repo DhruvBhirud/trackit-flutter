@@ -87,11 +87,14 @@ class _MoviesScreenState extends State<MoviesScreen> {
     super.dispose();
   }
 
-  Future<void> _loadAll() async {
-    await Future.wait([_loadMyMovies(), _loadDiscoverMovies()]);
+  Future<void> _loadAll({bool forceRefresh = false}) async {
+    await Future.wait([
+      _loadMyMovies(forceRefresh: forceRefresh),
+      _loadDiscoverMovies(forceRefresh: forceRefresh),
+    ]);
   }
 
-  Future<void> _loadMyMovies() async {
+  Future<void> _loadMyMovies({bool forceRefresh = false}) async {
     final app = AppStateScope.of(context);
     if (!app.isLoggedIn) {
       if (mounted) {
@@ -112,6 +115,7 @@ class _MoviesScreenState extends State<MoviesScreen> {
         page: _page,
         limit: 12,
         q: _search.trim().isEmpty ? null : _search.trim(),
+        forceRefresh: forceRefresh,
       );
       if (mounted) {
         setState(() {
@@ -129,7 +133,7 @@ class _MoviesScreenState extends State<MoviesScreen> {
     }
   }
 
-  Future<void> _loadDiscoverMovies() async {
+  Future<void> _loadDiscoverMovies({bool forceRefresh = false}) async {
     final app = AppStateScope.of(context);
     setState(() {
       _discoverLoading = true;
@@ -141,6 +145,7 @@ class _MoviesScreenState extends State<MoviesScreen> {
         category: _discoverCategory,
         sort: _discoverCategory == 'upcoming' ? 'soonest' : 'popular',
         limit: 12,
+        forceRefresh: forceRefresh,
       );
       if (mounted) {
         setState(() {
@@ -311,7 +316,7 @@ class _MoviesScreenState extends State<MoviesScreen> {
     final pad = MediaQuery.paddingOf(context);
     return RefreshIndicator.adaptive(
       edgeOffset: pad.top,
-      onRefresh: _loadAll,
+      onRefresh: () => _loadAll(forceRefresh: true),
       child: ListView(
         controller: widget.scrollController,
         padding: EdgeInsets.fromLTRB(16, pad.top + 12, 16, pad.bottom + 24),
