@@ -23,7 +23,7 @@ jobs:
     name: Analyze & Test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.44.1'
@@ -39,8 +39,8 @@ jobs:
     if: ${{ inputs.build_android }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -50,7 +50,7 @@ jobs:
           channel: 'stable'
           cache: true
       - name: Cache Gradle packages
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ~/.gradle/caches
@@ -69,7 +69,7 @@ jobs:
           fi
           flutter build apk --release $ARGS
           flutter build appbundle --release $ARGS
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: trackit-android
           path: |
@@ -82,7 +82,7 @@ jobs:
     if: ${{ inputs.build_ios }}
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.44.1'
@@ -101,7 +101,7 @@ jobs:
           mkdir -p build/ios/ipa Payload
           cp -r build/ios/iphoneos/Runner.app Payload/
           zip -r -y build/ios/ipa/TrackIT-unsigned.ipa Payload
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: trackit-ios-unsigned
           path: build/ios/ipa/TrackIT-unsigned.ipa
