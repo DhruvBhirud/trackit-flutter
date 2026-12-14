@@ -133,7 +133,7 @@ class TrackItApiClient {
     Map<String, String?>? query,
     Object? body,
     Duration? cacheTtl,
-    Duration timeout = const Duration(seconds: 20),
+    Duration timeout = const Duration(seconds: 25),
   }) async {
     final uri = _uri(path, query);
     final urlKey = '$method:$uri';
@@ -151,39 +151,50 @@ class TrackItApiClient {
       if (existing != null) return existing;
     }
 
+    Future<http.Response> sendOnce() {
+      final headers = _headers(jsonBody: body != null);
+      final encoded = body != null ? jsonEncode(body) : null;
+      switch (method) {
+        case 'GET':
+          return _http.get(uri, headers: headers).timeout(timeout);
+        case 'POST':
+          return _http
+              .post(uri, headers: headers, body: encoded)
+              .timeout(const Duration(seconds: 30));
+        case 'PATCH':
+          return _http.patch(uri, headers: headers, body: encoded).timeout(timeout);
+        case 'PUT':
+          return _http.put(uri, headers: headers, body: encoded).timeout(timeout);
+        case 'DELETE':
+          return _http.delete(uri, headers: headers).timeout(timeout);
+        default:
+          throw ArgumentError('Unsupported HTTP method: $method');
+      }
+    }
+
+    bool isRetryableStatus(int code) =>
+        code == 500 || code == 502 || code == 503 || code == 504;
+
     Future<dynamic> run() async {
       late http.Response resp;
-      try {
-        final headers = _headers(jsonBody: body != null);
-        final encoded = body != null ? jsonEncode(body) : null;
-        switch (method) {
-          case 'GET':
-            resp = await _http.get(uri, headers: headers).timeout(timeout);
-            break;
-          case 'POST':
-            resp = await _http
-                .post(uri, headers: headers, body: encoded)
-                .timeout(const Duration(seconds: 30));
-            break;
-          case 'PATCH':
-            resp = await _http
-                .patch(uri, headers: headers, body: encoded)
-                .timeout(timeout);
-            break;
-          case 'PUT':
-            resp = await _http
-                .put(uri, headers: headers, body: encoded)
-                .timeout(timeout);
-            break;
-          case 'DELETE':
-            resp = await _http.delete(uri, headers: headers).timeout(timeout);
-            break;
-          default:
-            throw ArgumentError('Unsupported HTTP method: $method');
+      final maxAttempts = method == 'GET' ? 2 : 1;
+      for (var attempt = 0; attempt < maxAttempts; attempt++) {
+        try {
+          resp = await sendOnce();
+        } catch (e) {
+          if (e is ApiException) rethrow;
+          if (attempt + 1 < maxAttempts) {
+            await Future<void>.delayed(const Duration(milliseconds: 400));
+            continue;
+          }
+          throw ApiException('Network error: $e', 0);
         }
-      } catch (e) {
-        if (e is ApiException) rethrow;
-        throw ApiException('Network error: $e', 0);
+
+        if (isRetryableStatus(resp.statusCode) && attempt + 1 < maxAttempts) {
+          await Future<void>.delayed(const Duration(milliseconds: 400));
+          continue;
+        }
+        break;
       }
 
       if (resp.statusCode == 204) return null;

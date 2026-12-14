@@ -1315,5 +1315,34 @@ void main() {
         'GET /api/v1/catalog/discover?media_type=movie&category=trending&my_subscriptions=true&page=1&limit=12',
       ]);
     });
+
+    test('TrackItApiClient retries transient 500 on GET once without retrying POST', () async {
+      var getCount = 0;
+      var postCount = 0;
+      final client = MockClient((req) async {
+        if (req.method == 'GET') {
+          getCount += 1;
+          if (getCount == 1) {
+            return http.Response('{"detail":"deadlock"}', 500);
+          }
+          return http.Response('[{"provider_id":8,"provider_name":"Netflix","logo_path":"/n.jpg","display_priority":1}]', 200);
+        }
+        postCount += 1;
+        return http.Response('{"detail":"fail"}', 500);
+      });
+
+      final api = TrackItApiClient(httpClient: client)
+        ..configure(baseUrl: 'https://api.example.com');
+      final providers = await api.getWatchProviderCatalog(region: 'US');
+      expect(providers.length, 1);
+      expect(providers.first.providerName, 'Netflix');
+      expect(getCount, 2);
+
+      await expectLater(
+        () => api.login('alice', 'secret'),
+        throwsA(isA<ApiException>()),
+      );
+      expect(postCount, 1);
+    });
   });
 }
