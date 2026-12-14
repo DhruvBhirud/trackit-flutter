@@ -148,6 +148,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final app = AppStateScope.of(context);
     final pad = MediaQuery.paddingOf(context);
     final now = DateTime.now();
@@ -183,7 +184,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(CupertinoIcons.calendar, size: 42, color: AppColors.cyanLight),
+                        Icon(CupertinoIcons.calendar, size: 42, color: c.cyanAccent),
                         const SizedBox(height: 12),
                         const Text(
                           'Sign in to view your personal airing calendar.',
@@ -330,8 +331,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         accentBorder: AppColors.indigo.withValues(alpha: 0.35),
                         child: Row(
                           children: [
-                            const Icon(CupertinoIcons.calendar_badge_plus,
-                                size: 22, color: AppColors.indigoLight),
+                            Icon(CupertinoIcons.calendar_badge_plus,
+                                size: 22, color: c.indigoAccent),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Column(
@@ -345,7 +346,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                     fullFeedUrl,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                                    style: TextStyle(fontSize: 11, color: c.textMuted),
                                   ),
                                 ],
                               ),
@@ -358,7 +359,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                             IconButton(
                               tooltip: 'Open / Subscribe',
                               onPressed: () => _openFeedUrl(fullFeedUrl),
-                              icon: const Icon(Icons.open_in_new, size: 18, color: AppColors.indigoLight),
+                              icon: Icon(Icons.open_in_new, size: 18, color: c.indigoAccent),
                             ),
                           ],
                         ),
@@ -374,10 +375,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         accentBorder: AppColors.rose.withValues(alpha: 0.4),
                         child: Row(
                           children: [
-                            const Icon(Icons.error_outline, color: AppColors.roseLight),
+                            Icon(Icons.error_outline, color: c.roseAccent),
                             const SizedBox(width: 10),
                             Expanded(
-                              child: Text(_error!, style: const TextStyle(color: AppColors.roseLight)),
+                              child: Text(_error!, style: TextStyle(color: c.roseAccent)),
                             ),
                             TextButton(onPressed: _loadCalendar, child: const Text('Retry')),
                           ],
@@ -388,12 +389,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         padding: const EdgeInsets.all(24),
                         child: Column(
                           children: [
-                            const Icon(CupertinoIcons.calendar, size: 36, color: AppColors.textMuted),
+                            Icon(CupertinoIcons.calendar, size: 36, color: c.textMuted),
                             const SizedBox(height: 8),
                             Text(
                               'No airing episodes or watchlisted movie releases between ${cal?.startDate ?? _isoDate(_startDate)} and ${cal?.endDate ?? ''}.',
                               textAlign: TextAlign.center,
-                              style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                              style: TextStyle(fontSize: 13, color: c.textSecondary),
                             ),
                           ],
                         ),
@@ -413,20 +414,20 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                       fontSize: 16,
                                       fontWeight: FontWeight.w800,
                                       color: day.date == todayIso
-                                          ? AppColors.emeraldLight
-                                          : AppColors.textPrimary,
+                                          ? c.emeraldAccent
+                                          : c.textPrimary,
                                     ),
                                   ),
                                   const SizedBox(width: 8),
                                   Text(
                                     day.date,
-                                    style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                                    style: TextStyle(fontSize: 12, color: c.textMuted),
                                   ),
                                 ],
                               ),
                               Text(
                                 '${day.episodes.length + day.movies.length} item${day.episodes.length + day.movies.length == 1 ? '' : 's'}',
-                                style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                                style: TextStyle(fontSize: 11, color: c.textSecondary),
                               ),
                             ],
                           ),
@@ -471,10 +472,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                             children: [
                                               Text(
                                                 'S${epItem.episode.seasonNumber}E${epItem.episode.episodeNumber}',
-                                                style: const TextStyle(
+                                                style: TextStyle(
                                                   fontSize: 11,
                                                   fontWeight: FontWeight.w700,
-                                                  color: AppColors.indigoLight,
+                                                  color: c.indigoAccent,
                                                 ),
                                               ),
                                               if (epItem.watched) ...[
@@ -486,12 +487,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                                     color: AppColors.emerald.withValues(alpha: 0.2),
                                                     borderRadius: BorderRadius.circular(5),
                                                   ),
-                                                  child: const Text(
+                                                  child: Text(
                                                     'Watched',
                                                     style: TextStyle(
                                                       fontSize: 10,
                                                       fontWeight: FontWeight.w700,
-                                                      color: AppColors.emeraldLight,
+                                                      color: c.emeraldAccent,
                                                     ),
                                                   ),
                                                 ),
@@ -512,9 +513,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                             epItem.episode.name,
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 12,
-                                              color: AppColors.textSecondary,
+                                              color: c.textSecondary,
                                             ),
                                           ),
                                         ],
@@ -571,12 +572,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          const Text(
+                                          Text(
                                             'MOVIE RELEASE',
                                             style: TextStyle(
                                               fontSize: 10,
                                               fontWeight: FontWeight.w700,
-                                              color: AppColors.cyanLight,
+                                              color: c.cyanAccent,
                                             ),
                                           ),
                                           const SizedBox(height: 2),
@@ -589,11 +590,11 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                               fontWeight: FontWeight.w700,
                                             ),
                                           ),
-                                          const Text(
+                                          Text(
                                             'From your watchlist',
                                             style: TextStyle(
                                               fontSize: 12,
-                                              color: AppColors.textSecondary,
+                                              color: c.textSecondary,
                                             ),
                                           ),
                                         ],

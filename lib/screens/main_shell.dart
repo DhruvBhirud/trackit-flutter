@@ -92,6 +92,7 @@ class _MainShellState extends State<MainShell> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final app = AppStateScope.of(context);
     final badge = app.badgeTotal;
 
@@ -114,7 +115,7 @@ class _MainShellState extends State<MainShell> {
         actions: [
           GlassCircleButton(
             tooltip: 'Quick Search',
-            icon: const Icon(CupertinoIcons.search, size: 18, color: AppColors.textPrimary),
+            icon: Icon(CupertinoIcons.search, size: 18, color: c.textPrimary),
             onPressed: _openUniversalSearch,
           ),
           const SizedBox(width: 8),
@@ -123,7 +124,7 @@ class _MainShellState extends State<MainShell> {
             children: [
               GlassCircleButton(
                 tooltip: 'Community & Notifications',
-                icon: const Icon(CupertinoIcons.bell, size: 18, color: AppColors.textPrimary),
+                icon: Icon(CupertinoIcons.bell, size: 18, color: c.textPrimary),
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (_) => CommunityScreen(
@@ -142,7 +143,7 @@ class _MainShellState extends State<MainShell> {
                       decoration: BoxDecoration(
                         color: AppColors.rose,
                         borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: AppColors.background, width: 1.2),
+                        border: Border.all(color: c.background, width: 1.2),
                       ),
                       child: Text(
                         badge > 99 ? '99+' : '$badge',
@@ -201,7 +202,7 @@ class _MainShellState extends State<MainShell> {
                       ),
                     ),
                   )
-                : const Icon(CupertinoIcons.person, size: 18, color: AppColors.textPrimary),
+                : Icon(CupertinoIcons.person, size: 18, color: c.textPrimary),
           ),
           const SizedBox(width: 12),
         ],
@@ -426,7 +427,7 @@ class _UniversalSearchSheetState extends State<_UniversalSearchSheet> {
               width: 42,
               height: 4,
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.30),
+                color: context.palette.borderStrong,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -463,12 +464,12 @@ class _UniversalSearchSheetState extends State<_UniversalSearchSheet> {
                     padding: EdgeInsets.all(16),
                   )
                 : _error != null
-                    ? Center(child: Text(_error!, style: const TextStyle(color: AppColors.roseLight)))
+                    ? Center(child: Text(_error!, style: TextStyle(color: context.palette.roseAccent)))
                     : _results.isEmpty
-                        ? const Center(
+                        ? Center(
                             child: Text(
                               'Type at least 2 characters to search TMDB.',
-                              style: TextStyle(color: AppColors.textSecondary),
+                              style: TextStyle(color: context.palette.textSecondary),
                             ),
                           )
                         : ListView.builder(

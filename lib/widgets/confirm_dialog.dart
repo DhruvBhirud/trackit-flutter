@@ -40,9 +40,9 @@ Future<bool> showConfirmDialog(
             Text(
               description,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: AppColors.textSecondary,
+                color: ctx.palette.textSecondary,
                 height: 1.45,
               ),
             ),
@@ -59,7 +59,7 @@ Future<bool> showConfirmDialog(
                     onPressed: () => Navigator.of(ctx).pop(false),
                     child: Text(
                       cancelLabel,
-                      style: const TextStyle(color: AppColors.textSecondary),
+                      style: TextStyle(color: ctx.palette.textSecondary),
                     ),
                   ),
                 ),

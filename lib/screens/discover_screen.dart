@@ -547,7 +547,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 ),
                 Text(
                   '${_searchResults.total} total',
-                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 12, color: context.palette.textSecondary),
                 ),
               ],
             ),
@@ -558,18 +558,18 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               Center(
                 child: Column(
                   children: [
-                    Text(_searchError!, style: const TextStyle(color: AppColors.roseLight)),
+                    Text(_searchError!, style: TextStyle(color: context.palette.roseAccent)),
                     TextButton(onPressed: _runSearch, child: const Text('Retry')),
                   ],
                 ),
               )
             else if (_searchResults.items.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 32),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 32),
                 child: Center(
                   child: Text(
                     'No results found. Try another title or category phrase.',
-                    style: TextStyle(color: AppColors.textSecondary),
+                    style: TextStyle(color: context.palette.textSecondary),
                   ),
                 ),
               )
@@ -694,7 +694,9 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                     avatar: Icon(
                       Icons.shield_outlined,
                       size: 15,
-                      color: _parentSafeOnly ? AppColors.emeraldLight : AppColors.textSecondary,
+                      color: _parentSafeOnly
+                          ? context.palette.emeraldAccent
+                          : context.palette.textSecondary,
                     ),
                     label: const Text('Parent-Safe'),
                     selected: _parentSafeOnly,
@@ -713,8 +715,8 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                         Icons.play_circle_outline,
                         size: 15,
                         color: _mySubscriptionsOnly
-                            ? AppColors.indigoLight
-                            : AppColors.textSecondary,
+                            ? context.palette.indigoAccent
+                            : context.palette.textSecondary,
                       ),
                       label: const Text('My Subscriptions'),
                       selected: _mySubscriptionsOnly,
@@ -736,11 +738,11 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Row(
+                Row(
                   children: [
-                    Icon(Icons.event, size: 18, color: AppColors.amberLight),
-                    SizedBox(width: 6),
-                    Text(
+                    Icon(Icons.event, size: 18, color: context.palette.amberAccent),
+                    const SizedBox(width: 6),
+                    const Text(
                       'Upcoming Movies & Shows',
                       style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
                     ),
@@ -773,7 +775,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               Center(
                 child: Column(
                   children: [
-                    Text(_discoverError!, style: const TextStyle(color: AppColors.roseLight)),
+                    Text(_discoverError!, style: TextStyle(color: context.palette.roseAccent)),
                     TextButton(onPressed: _loadDiscover, child: const Text('Retry')),
                   ],
                 ),
@@ -821,18 +823,19 @@ class _FilterDropdown<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: c.surface,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: c.border),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<T>(
           value: value,
-          dropdownColor: AppColors.surfaceHighlight,
-          style: const TextStyle(fontSize: 12, color: AppColors.textPrimary),
+          dropdownColor: c.surfaceHighlight,
+          style: TextStyle(fontSize: 12, color: c.textPrimary),
           hint: Text(label),
           items: items,
           onChanged: onChanged,

@@ -34,6 +34,7 @@ class DiscoverCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final inWatchlist = item.watchlistId != null;
     final todayIso = DateTime.now().toUtc().toIso8601String().substring(0, 10);
     final isFutureRelease =
@@ -71,8 +72,8 @@ class DiscoverCard extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
                           color: item.mediaType == 'tv'
-                              ? AppColors.indigo.withValues(alpha: 0.2)
-                              : AppColors.cyan.withValues(alpha: 0.2),
+                              ? AppColors.indigo.withValues(alpha: c.isDark ? 0.20 : 0.12)
+                              : AppColors.cyan.withValues(alpha: c.isDark ? 0.20 : 0.12),
                           borderRadius: BorderRadius.circular(5),
                         ),
                         child: Text(
@@ -81,8 +82,8 @@ class DiscoverCard extends StatelessWidget {
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
                             color: item.mediaType == 'tv'
-                                ? AppColors.indigoLight
-                                : AppColors.cyanLight,
+                                ? c.indigoAccent
+                                : c.cyanAccent,
                           ),
                         ),
                       ),
@@ -90,20 +91,20 @@ class DiscoverCard extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
-                          color: AppColors.amber.withValues(alpha: 0.16),
+                          color: AppColors.amber.withValues(alpha: c.isDark ? 0.16 : 0.14),
                           borderRadius: BorderRadius.circular(5),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.calendar_today, size: 10, color: AppColors.amberLight),
+                            Icon(Icons.calendar_today, size: 10, color: c.amberAccent),
                             const SizedBox(width: 4),
                             Text(
                               formattedRelease,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.amberLight,
+                                color: c.amberAccent,
                               ),
                             ),
                           ],
@@ -112,7 +113,7 @@ class DiscoverCard extends StatelessWidget {
                     else if (item.year != null)
                       Text(
                         '${item.year}',
-                        style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                        style: TextStyle(fontSize: 11, color: c.textSecondary),
                       ),
                   ],
                 ),
@@ -123,10 +124,10 @@ class DiscoverCard extends StatelessWidget {
                     item.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+                      color: c.textPrimary,
                     ),
                   ),
                 ),
@@ -136,7 +137,7 @@ class DiscoverCard extends StatelessWidget {
                     item.overview,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.35),
+                    style: TextStyle(fontSize: 12, color: c.textSecondary, height: 1.35),
                   ),
                 ],
                 const SizedBox(height: 10),
@@ -152,8 +153,8 @@ class DiscoverCard extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                         minimumSize: Size.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        side: const BorderSide(color: AppColors.borderStrong),
-                        foregroundColor: AppColors.textPrimary,
+                        side: BorderSide(color: c.borderStrong),
+                        foregroundColor: c.textPrimary,
                       ),
                     ),
                     if (onMarkShortcut != null && !isFutureRelease)
@@ -176,9 +177,9 @@ class DiscoverCard extends StatelessWidget {
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           backgroundColor: watched
-                              ? AppColors.emerald.withValues(alpha: 0.25)
+                              ? AppColors.emerald.withValues(alpha: c.isDark ? 0.25 : 0.16)
                               : AppColors.emerald,
-                          foregroundColor: watched ? AppColors.emeraldLight : Colors.white,
+                          foregroundColor: watched ? c.emeraldAccent : Colors.white,
                         ),
                       ),
                     if (onToggleWatchlist != null)
@@ -187,14 +188,14 @@ class DiscoverCard extends StatelessWidget {
                         icon: Icon(
                           inWatchlist ? Icons.bookmark : Icons.bookmark_border,
                           size: 13,
-                          color: inWatchlist ? AppColors.cyanLight : AppColors.textSecondary,
+                          color: inWatchlist ? c.cyanAccent : c.textSecondary,
                         ),
                         label: Text(
                           watchlistBusy ? '...' : (inWatchlist ? 'Watchlisted' : 'Watchlist'),
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: inWatchlist ? AppColors.cyanLight : AppColors.textPrimary,
+                            color: inWatchlist ? c.cyanAccent : c.textPrimary,
                           ),
                         ),
                         style: OutlinedButton.styleFrom(
@@ -202,11 +203,11 @@ class DiscoverCard extends StatelessWidget {
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           backgroundColor:
-                              inWatchlist ? AppColors.cyan.withValues(alpha: 0.14) : AppColors.surfaceMuted,
+                              inWatchlist ? AppColors.cyan.withValues(alpha: 0.14) : c.surfaceMuted,
                           side: BorderSide(
                             color: inWatchlist
                                 ? AppColors.cyan.withValues(alpha: 0.5)
-                                : AppColors.borderStrong,
+                                : c.borderStrong,
                           ),
                         ),
                       ),
@@ -219,10 +220,10 @@ class DiscoverCard extends StatelessWidget {
                           tmdbId: item.tmdbId,
                           title: item.title,
                         ),
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.playlist_add,
                           size: 14,
-                          color: AppColors.indigoLight,
+                          color: c.indigoAccent,
                         ),
                         label: const Text(
                           'List',
@@ -232,8 +233,8 @@ class DiscoverCard extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          backgroundColor: AppColors.surfaceMuted,
-                          side: const BorderSide(color: AppColors.borderStrong),
+                          backgroundColor: c.surfaceMuted,
+                          side: BorderSide(color: c.borderStrong),
                         ),
                       ),
                   ],

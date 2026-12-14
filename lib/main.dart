@@ -57,37 +57,45 @@ class _TrackItAppState extends State<TrackItApp> {
   Widget build(BuildContext context) {
     return AppStateScope(
       appState: _appState,
-      child: LiquidGlassWidgets.wrap(
-        brightnessResolver: Theme.maybeBrightnessOf,
-        theme: const GlassThemeData.ios27(brightness: Brightness.dark),
-        child: MaterialApp(
-        navigatorKey: _navigatorKey,
-        title: 'TrackIT',
-        debugShowCheckedModeBanner: false,
-        theme: buildAppTheme(),
-        scrollBehavior: const LiquidScrollBehavior(),
-        home: FutureBuilder<void>(
-          future: _initFuture,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) {
-              return const ShimmerBootScreen();
-            }
-            return ListenableBuilder(
-              listenable: _appState,
-              builder: (context, _) {
-                if (!_appState.isLoggedIn) {
-                  return LoginScreen(
-                    key: ValueKey('login-${_appState.apiBaseUrl}'),
+      child: ListenableBuilder(
+        listenable: _appState,
+        builder: (context, _) {
+          final mode = _appState.themeMode;
+          final effectiveBrightness = switch (mode) {
+            ThemeMode.light => Brightness.light,
+            ThemeMode.dark => Brightness.dark,
+            ThemeMode.system => MediaQuery.platformBrightnessOf(context),
+          };
+          return LiquidGlassWidgets.wrap(
+            brightnessResolver: Theme.maybeBrightnessOf,
+            theme: GlassThemeData.ios27(brightness: effectiveBrightness),
+            child: MaterialApp(
+              navigatorKey: _navigatorKey,
+              title: 'TrackIT',
+              debugShowCheckedModeBanner: false,
+              themeMode: mode,
+              theme: buildLightTheme(),
+              darkTheme: buildAppTheme(),
+              scrollBehavior: const LiquidScrollBehavior(),
+              home: FutureBuilder<void>(
+                future: _initFuture,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState != ConnectionState.done) {
+                    return const ShimmerBootScreen();
+                  }
+                  if (!_appState.isLoggedIn) {
+                    return LoginScreen(
+                      key: ValueKey('login-${_appState.apiBaseUrl}'),
+                    );
+                  }
+                  return MainShell(
+                    key: ValueKey('shell-${_appState.user!.id}-${_appState.apiBaseUrl}'),
                   );
-                }
-                return MainShell(
-                  key: ValueKey('shell-${_appState.user!.id}-${_appState.apiBaseUrl}'),
-                );
-              },
-            );
-          },
-        ),
-      ),
+                },
+              ),
+            ),
+          );
+        },
       ),
     );
   }

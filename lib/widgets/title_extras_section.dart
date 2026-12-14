@@ -59,6 +59,7 @@ class _TitleExtrasSectionState extends State<TitleExtrasSection> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final hasTrailers = widget.trailers.isNotEmpty;
     final hasCredits = widget.cast.isNotEmpty || widget.crew.isNotEmpty;
     final hasSimilar = widget.similar.isNotEmpty;
@@ -76,12 +77,12 @@ class _TitleExtrasSectionState extends State<TitleExtrasSection> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
                     Icon(CupertinoIcons.play_rectangle_fill,
-                        size: 18, color: AppColors.indigoLight),
-                    SizedBox(width: 8),
-                    Text(
+                        size: 18, color: c.indigoAccent),
+                    const SizedBox(width: 8),
+                    const Text(
                       'Trailers & Videos',
                       style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                     ),
@@ -105,9 +106,9 @@ class _TitleExtrasSectionState extends State<TitleExtrasSection> {
                         child: Container(
                           width: 210,
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceMuted,
+                            color: c.surfaceMuted,
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                            border: Border.all(color: c.border),
                           ),
                           clipBehavior: Clip.antiAlias,
                           child: Column(
@@ -121,15 +122,15 @@ class _TitleExtrasSectionState extends State<TitleExtrasSection> {
                                       CachedNetworkImage(
                                         imageUrl: thumbUrl,
                                         fit: BoxFit.cover,
-                                        errorWidget: (_, _, _) => const Center(
+                                        errorWidget: (_, _, _) => Center(
                                           child: Icon(Icons.play_circle_outline,
-                                              color: AppColors.textMuted),
+                                              color: c.textMuted),
                                         ),
                                       )
                                     else
                                       Center(
                                         child: Text(video.site,
-                                            style: const TextStyle(color: AppColors.textMuted)),
+                                            style: TextStyle(color: c.textMuted)),
                                       ),
                                     ColoredBox(color: Colors.black.withValues(alpha: 0.25)),
                                     const Center(
@@ -177,8 +178,8 @@ class _TitleExtrasSectionState extends State<TitleExtrasSection> {
                                     ),
                                     Text(
                                       video.type.isNotEmpty ? video.type : video.site,
-                                      style: const TextStyle(
-                                          fontSize: 10, color: AppColors.textSecondary),
+                                      style: TextStyle(
+                                          fontSize: 10, color: c.textSecondary),
                                     ),
                                   ],
                                 ),
@@ -202,11 +203,11 @@ class _TitleExtrasSectionState extends State<TitleExtrasSection> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
-                    Icon(CupertinoIcons.person_2_fill, size: 18, color: AppColors.cyanLight),
-                    SizedBox(width: 8),
-                    Text(
+                    Icon(CupertinoIcons.person_2_fill, size: 18, color: c.cyanAccent),
+                    const SizedBox(width: 8),
+                    const Text(
                       'Cast & Crew',
                       style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                     ),
@@ -242,9 +243,9 @@ class _TitleExtrasSectionState extends State<TitleExtrasSection> {
                         return Container(
                           width: 102,
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceMuted,
+                            color: c.surfaceMuted,
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                            border: Border.all(color: c.border),
                           ),
                           clipBehavior: Clip.antiAlias,
                           child: Column(
@@ -274,8 +275,8 @@ class _TitleExtrasSectionState extends State<TitleExtrasSection> {
                                         person.character,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                            fontSize: 10, color: AppColors.textSecondary),
+                                        style: TextStyle(
+                                            fontSize: 10, color: c.textSecondary),
                                       ),
                                   ],
                                 ),
@@ -299,11 +300,11 @@ class _TitleExtrasSectionState extends State<TitleExtrasSection> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
-                    Icon(CupertinoIcons.sparkles, size: 18, color: AppColors.amberLight),
-                    SizedBox(width: 8),
-                    Text(
+                    Icon(CupertinoIcons.sparkles, size: 18, color: c.amberAccent),
+                    const SizedBox(width: 8),
+                    const Text(
                       'More Like This',
                       style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                     ),
@@ -323,9 +324,9 @@ class _TitleExtrasSectionState extends State<TitleExtrasSection> {
                         child: Container(
                           width: 112,
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceMuted,
+                            color: c.surfaceMuted,
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                            border: Border.all(color: c.border),
                           ),
                           clipBehavior: Clip.antiAlias,
                           child: Column(
@@ -354,8 +355,8 @@ class _TitleExtrasSectionState extends State<TitleExtrasSection> {
                                       item.year != null
                                           ? '${item.year}'
                                           : (item.localId != null ? 'In Library' : 'TMDB'),
-                                      style: const TextStyle(
-                                          fontSize: 10, color: AppColors.textSecondary),
+                                      style: TextStyle(
+                                          fontSize: 10, color: c.textSecondary),
                                     ),
                                   ],
                                 ),

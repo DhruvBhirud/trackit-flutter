@@ -62,10 +62,11 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
 
   void _showSnack(String msg, {bool error = false}) {
     if (!mounted) return;
+    final c = context.palette;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(msg),
-        backgroundColor: error ? AppColors.rose : AppColors.surfaceHighlight,
+        backgroundColor: error ? AppColors.rose : c.surfaceHighlight,
       ),
     );
   }
@@ -81,7 +82,7 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => AlertDialog(
-          backgroundColor: AppColors.surface,
+          backgroundColor: ctx.palette.surface,
           title: const Text('Edit List Details'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -221,6 +222,7 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final app = AppStateScope.of(context);
     final list = _list;
     final isOwner = app.user != null && list != null && app.user!.username == list.ownerUsername;
@@ -238,7 +240,7 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
               onPressed: _editMetadata,
             ),
             IconButton(
-              icon: const Icon(Icons.delete_outline, color: AppColors.roseLight),
+              icon: Icon(Icons.delete_outline, color: c.roseAccent),
               tooltip: 'Delete List',
               onPressed: _deleteList,
             ),
@@ -258,7 +260,7 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                           Text(
                             _error ?? 'List not found',
                             textAlign: TextAlign.center,
-                            style: const TextStyle(color: AppColors.roseLight),
+                            style: TextStyle(color: c.roseAccent),
                           ),
                           const SizedBox(height: 12),
                           FilledButton(onPressed: _load, child: const Text('Retry')),
@@ -299,9 +301,9 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                                         padding: const EdgeInsets.symmetric(
                                             horizontal: 8, vertical: 3),
                                         decoration: BoxDecoration(
-                                          color: AppColors.surfaceMuted,
+                                          color: c.surfaceMuted,
                                           borderRadius: BorderRadius.circular(8),
-                                          border: Border.all(color: AppColors.border),
+                                          border: Border.all(color: c.border),
                                         ),
                                         child: Row(
                                           mainAxisSize: MainAxisSize.min,
@@ -310,8 +312,8 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                                               list.isPublic ? Icons.public : Icons.lock_outline,
                                               size: 13,
                                               color: list.isPublic
-                                                  ? AppColors.emeraldLight
-                                                  : AppColors.amberLight,
+                                                  ? c.emeraldAccent
+                                                  : c.amberAccent,
                                             ),
                                             const SizedBox(width: 4),
                                             Text(
@@ -329,8 +331,8 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                                     const SizedBox(height: 6),
                                     Text(
                                       list.description!,
-                                      style: const TextStyle(
-                                          fontSize: 13, color: AppColors.textSecondary),
+                                      style: TextStyle(
+                                          fontSize: 13, color: c.textSecondary),
                                     ),
                                   ],
                                   const SizedBox(height: 10),
@@ -346,26 +348,26 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                                         ),
                                         child: Text(
                                           'Curated by @${list.ownerUsername}',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w600,
-                                            color: AppColors.indigoLight,
+                                            color: c.indigoAccent,
                                           ),
                                         ),
                                       ),
                                       const SizedBox(width: 10),
                                       Text(
                                         '· ${list.items.length} ${list.items.length == 1 ? 'title' : 'titles'}',
-                                        style: const TextStyle(
-                                            fontSize: 12, color: AppColors.textSecondary),
+                                        style: TextStyle(
+                                            fontSize: 12, color: c.textSecondary),
                                       ),
                                     ],
                                   ),
                                   if (isOwner && list.items.length > 1) ...[
                                     const SizedBox(height: 6),
-                                    const Text(
+                                    Text(
                                       'Drag the handle to reorder titles.',
-                                      style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                                      style: TextStyle(fontSize: 11, color: c.textMuted),
                                     ),
                                   ],
                                 ],
@@ -379,10 +381,10 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                             sliver: SliverToBoxAdapter(
                               child: GlassCard(
                                 padding: const EdgeInsets.all(24),
-                                child: const Text(
+                                child: Text(
                                   'This list has no titles yet. Tap the list button on any movie or show to add items here.',
                                   textAlign: TextAlign.center,
-                                  style: TextStyle(color: AppColors.textSecondary),
+                                  style: TextStyle(color: c.textSecondary),
                                 ),
                               ),
                             ),
@@ -452,6 +454,7 @@ class _ListItemRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final isMovie = item.itemType == 'movie';
     final posterPath = isMovie ? item.movie?.posterPath : item.show?.posterPath;
     final title = isMovie
@@ -480,10 +483,10 @@ class _ListItemRow extends StatelessWidget {
               child: Text(
                 '#${index + 1}',
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textMuted,
+                  color: c.textMuted,
                 ),
               ),
             ),
@@ -507,7 +510,7 @@ class _ListItemRow extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 9,
                             fontWeight: FontWeight.w700,
-                            color: isMovie ? AppColors.cyanLight : AppColors.indigoLight,
+                            color: isMovie ? c.cyanAccent : c.indigoAccent,
                           ),
                         ),
                       ),
@@ -515,7 +518,7 @@ class _ListItemRow extends StatelessWidget {
                         const SizedBox(width: 6),
                         Text(
                           '$year',
-                          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                          style: TextStyle(fontSize: 11, color: c.textSecondary),
                         ),
                       ],
                     ],
@@ -534,16 +537,16 @@ class _ListItemRow extends StatelessWidget {
               if (onRemove != null)
                 IconButton(
                   onPressed: onRemove,
-                  icon: const Icon(Icons.close, size: 18, color: AppColors.roseLight),
+                  icon: Icon(Icons.close, size: 18, color: c.roseAccent),
                   tooltip: 'Remove from list',
                   visualDensity: VisualDensity.compact,
                 ),
               if (dragIndex != null)
                 ReorderableDragStartListener(
                   index: dragIndex!,
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-                    child: Icon(Icons.drag_handle, color: AppColors.textMuted),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                    child: Icon(Icons.drag_handle, color: c.textMuted),
                   ),
                 ),
             ],

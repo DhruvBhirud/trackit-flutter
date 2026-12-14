@@ -125,6 +125,7 @@ class _SubscriptionSettingsScreenState extends State<SubscriptionSettingsScreen>
   @override
   Widget build(BuildContext context) {
     final app = AppStateScope.of(context);
+    final c = context.palette;
     final pad = MediaQuery.paddingOf(context);
     final query = _searchCtrl.text.trim().toLowerCase();
     final filtered = query.isEmpty
@@ -149,13 +150,13 @@ class _SubscriptionSettingsScreenState extends State<SubscriptionSettingsScreen>
       ),
       body: LiquidGlassBackground(
         child: !app.isLoggedIn
-            ? const Center(
+            ? Center(
                 child: Padding(
-                  padding: EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(24),
                   child: Text(
                     'Sign in from the More tab to save your streaming subscriptions.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: AppColors.textSecondary),
+                    style: TextStyle(color: c.textSecondary),
                   ),
                 ),
               )
@@ -172,7 +173,7 @@ class _SubscriptionSettingsScreenState extends State<SubscriptionSettingsScreen>
                       padding: const EdgeInsets.all(12),
                       child: Text(
                         _error!,
-                        style: const TextStyle(color: AppColors.roseLight, fontSize: 13),
+                        style: TextStyle(color: c.roseAccent, fontSize: 13),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -193,9 +194,9 @@ class _SubscriptionSettingsScreenState extends State<SubscriptionSettingsScreen>
                             ),
                             DropdownButton<String>(
                               value: _regions.any((r) => r.$1 == _region) ? _region : 'US',
-                              dropdownColor: AppColors.surface,
+                              dropdownColor: c.surface,
                               underline: const SizedBox.shrink(),
-                              style: const TextStyle(fontSize: 12, color: AppColors.textPrimary),
+                              style: TextStyle(fontSize: 12, color: c.textPrimary),
                               items: _regions
                                   .map((r) => DropdownMenuItem(value: r.$1, child: Text(r.$2)))
                                   .toList(),
@@ -209,9 +210,9 @@ class _SubscriptionSettingsScreenState extends State<SubscriptionSettingsScreen>
                         ),
                         const SizedBox(height: 8),
                         if (_selected.isEmpty)
-                          const Text(
+                          Text(
                             'Tap streaming services below (Netflix, JioHotstar, Prime Video, etc.) to highlight titles you can watch immediately.',
-                            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                            style: TextStyle(fontSize: 12, color: c.textSecondary),
                           )
                         else
                           Wrap(
@@ -294,6 +295,7 @@ class _ProviderTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final logoUrl = AppConfig.tmdbImageUrl(provider.logoPath, size: 'w92');
     final tileWidth = (MediaQuery.sizeOf(context).width - 42) / 2;
 
@@ -303,10 +305,12 @@ class _ProviderTile extends StatelessWidget {
         width: tileWidth,
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: selected ? AppColors.indigo.withValues(alpha: 0.22) : AppColors.surface,
+          color: selected
+              ? AppColors.indigo.withValues(alpha: c.isDark ? 0.22 : 0.14)
+              : c.surface,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: selected ? AppColors.indigoLight : AppColors.border,
+            color: selected ? c.indigoAccent : c.border,
             width: selected ? 1.4 : 1.0,
           ),
         ),
@@ -324,7 +328,7 @@ class _ProviderTile extends StatelessWidget {
                   : Container(
                       width: 30,
                       height: 30,
-                      color: AppColors.surfaceMuted,
+                      color: c.surfaceMuted,
                       child: const Icon(Icons.tv, size: 16),
                     ),
             ),
@@ -337,12 +341,14 @@ class _ProviderTile extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: selected ? Colors.white : AppColors.textSecondary,
+                  color: selected
+                      ? (c.isDark ? Colors.white : c.indigoAccent)
+                      : c.textSecondary,
                 ),
               ),
             ),
             if (selected)
-              const Icon(Icons.check_circle, size: 16, color: AppColors.indigoLight),
+              Icon(Icons.check_circle, size: 16, color: c.indigoAccent),
           ],
         ),
       ),

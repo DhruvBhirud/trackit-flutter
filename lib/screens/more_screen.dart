@@ -27,9 +27,15 @@ class MoreScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final app = AppStateScope.of(context);
     final user = app.user;
     final pad = MediaQuery.paddingOf(context);
+    final themeLabel = switch (app.themeMode) {
+      ThemeMode.dark => 'Dark',
+      ThemeMode.light => 'Light',
+      ThemeMode.system => 'Device Settings',
+    };
 
     return ListView(
       controller: scrollController,
@@ -42,21 +48,21 @@ class MoreScreen extends StatelessWidget {
           child: user == null
               ? Row(
                   children: [
-                    const CircleAvatar(
+                    CircleAvatar(
                       radius: 22,
-                      backgroundColor: AppColors.surfaceMuted,
-                      child: Icon(Icons.person_outline, color: AppColors.textSecondary),
+                      backgroundColor: c.surfaceMuted,
+                      child: Icon(Icons.person_outline, color: c.textSecondary),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Not signed in',
+                          const Text('Not signed in',
                               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                           Text(
                             'Sign in to sync shows, movies, and community',
-                            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                            style: TextStyle(fontSize: 12, color: c.textSecondary),
                           ),
                         ],
                       ),
@@ -116,7 +122,7 @@ class MoreScreen extends StatelessWidget {
                           const SizedBox(height: 2),
                           Text(
                             '@${user.username} · ${user.isPrivate ? 'Private' : 'Public'}',
-                            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                            style: TextStyle(fontSize: 12, color: c.textSecondary),
                           ),
                         ],
                       ),
@@ -140,15 +146,15 @@ class MoreScreen extends StatelessWidget {
                 ),
         ),
         const SizedBox(height: 20),
-        const Padding(
-          padding: EdgeInsets.only(left: 14, bottom: 8),
+        Padding(
+          padding: const EdgeInsets.only(left: 14, bottom: 8),
           child: Text(
             'SOCIAL & INSIGHTS',
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.7,
-              color: AppColors.textSecondary,
+              color: c.textSecondary,
             ),
           ),
         ),
@@ -203,20 +209,27 @@ class MoreScreen extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 20),
-        const Padding(
-          padding: EdgeInsets.only(left: 14, bottom: 8),
+        Padding(
+          padding: const EdgeInsets.only(left: 14, bottom: 8),
           child: Text(
             'SETTINGS & INTEGRATIONS',
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.7,
-              color: AppColors.textSecondary,
+              color: c.textSecondary,
             ),
           ),
         ),
         GlassSection(
           children: [
+            _MenuTile(
+              icon: CupertinoIcons.paintbrush,
+              badgeColor: AppColors.indigo,
+              title: 'Theme ($themeLabel)',
+              subtitle: 'Light, Dark, or follow Device Settings',
+              onTap: () => _pickThemeMode(context, app),
+            ),
             _MenuTile(
               icon: CupertinoIcons.play_rectangle,
               badgeColor: AppColors.emerald,
@@ -284,7 +297,7 @@ class MoreScreen extends StatelessWidget {
             ),
             _MenuTile(
               icon: CupertinoIcons.layers,
-              badgeColor: AppColors.textMuted,
+              badgeColor: c.textMuted,
               title: 'Backend Server URL',
               subtitle: app.apiBaseUrl,
               onTap: () => showServerUrlDialog(context, app),
@@ -310,15 +323,85 @@ class MoreScreen extends StatelessWidget {
               );
               if (ok) await app.logout();
             },
-            icon: const Icon(CupertinoIcons.square_arrow_right, size: 18, color: AppColors.roseLight),
-            label: const Text(
+            icon: Icon(CupertinoIcons.square_arrow_right, size: 18, color: c.roseAccent),
+            label: Text(
               'Sign Out',
-              style: TextStyle(color: AppColors.roseLight, fontWeight: FontWeight.w600),
+              style: TextStyle(color: c.roseAccent, fontWeight: FontWeight.w600),
             ),
           ),
         ],
       ],
     );
+  }
+
+  Future<void> _pickThemeMode(BuildContext context, AppState app) async {
+    const options = [
+      (ThemeMode.dark, 'Dark', 'Sober black & dark charcoal surfaces', CupertinoIcons.moon_fill),
+      (ThemeMode.light, 'Light', 'Clean bright white & slate surfaces', CupertinoIcons.sun_max_fill),
+      (
+        ThemeMode.system,
+        'Device Settings',
+        'Automatically match your device appearance',
+        CupertinoIcons.device_phone_portrait,
+      ),
+    ];
+    final selected = await showModalBottomSheet<ThemeMode>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          child: LiquidGlass(
+            borderRadius: 26,
+            blur: 24,
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: ctx.palette.borderStrong,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Appearance',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 8),
+                for (final opt in options)
+                  ListTile(
+                    dense: true,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    leading: Icon(opt.$4, size: 19, color: ctx.palette.indigoAccent),
+                    title: Text(opt.$2, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                    subtitle: Text(
+                      opt.$3,
+                      style: TextStyle(fontSize: 12, color: ctx.palette.textSecondary),
+                    ),
+                    trailing: app.themeMode == opt.$1
+                        ? Icon(
+                            CupertinoIcons.checkmark_alt,
+                            color: ctx.palette.indigoAccent,
+                            size: 18,
+                          )
+                        : null,
+                    onTap: () => Navigator.of(ctx).pop(opt.$1),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (selected != null) {
+      await app.setThemeMode(selected);
+    }
   }
 
   Future<void> _pickRegion(BuildContext context, AppState app) async {
@@ -372,9 +455,9 @@ class MoreScreen extends StatelessWidget {
                             ),
                             title: Text(r.$2, style: const TextStyle(fontSize: 14)),
                             trailing: app.watchRegion == r.$1
-                                ? const Icon(
+                                ? Icon(
                                     CupertinoIcons.checkmark_alt,
-                                    color: AppColors.indigoLight,
+                                    color: ctx.palette.indigoAccent,
                                     size: 18,
                                   )
                                 : null,
@@ -415,6 +498,7 @@ class _MenuTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -425,14 +509,14 @@ class _MenuTile extends StatelessWidget {
               width: 30,
               height: 30,
               decoration: BoxDecoration(
-                color: badgeColor.withValues(alpha: 0.24),
+                color: badgeColor.withValues(alpha: c.isDark ? 0.24 : 0.14),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                  color: badgeColor.withValues(alpha: 0.45),
+                  color: badgeColor.withValues(alpha: c.isDark ? 0.45 : 0.35),
                   width: 0.7,
                 ),
               ),
-              child: Icon(icon, size: 17, color: Colors.white),
+              child: Icon(icon, size: 17, color: c.isDark ? Colors.white : badgeColor),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -448,7 +532,7 @@ class _MenuTile extends StatelessWidget {
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                    style: TextStyle(fontSize: 12, color: c.textSecondary),
                   ),
                 ],
               ),
@@ -470,7 +554,7 @@ class _MenuTile extends StatelessWidget {
                   ),
                 ),
               ),
-            const Icon(CupertinoIcons.chevron_forward, size: 16, color: AppColors.textMuted),
+            Icon(CupertinoIcons.chevron_forward, size: 16, color: c.textMuted),
           ],
         ),
       ),

@@ -91,9 +91,9 @@ class _ActivateDeviceScreenState extends State<ActivateDeviceScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
+                  Text(
                     'Enter the code shown on your TV or media client:',
-                    style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+                    style: TextStyle(fontSize: 14, color: context.palette.textSecondary),
                   ),
                   const SizedBox(height: 14),
                   TextField(
@@ -114,7 +114,9 @@ class _ActivateDeviceScreenState extends State<ActivateDeviceScreen> {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 13,
-                        color: _success == true ? AppColors.emeraldLight : AppColors.roseLight,
+                        color: _success == true
+                            ? context.palette.emeraldAccent
+                            : context.palette.roseAccent,
                       ),
                     ),
                   ],

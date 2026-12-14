@@ -62,33 +62,34 @@ class _RatingBarWidgetState extends State<RatingBarWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            const Text(
+            Text(
               'Your Rating:',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.textSecondary),
             ),
             const SizedBox(width: 8),
             if (widget.currentRating != null) ...[
               Text(
                 '${widget.currentRating}/10',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.amberLight,
+                  color: c.amberAccent,
                 ),
               ),
               const SizedBox(width: 8),
               InkWell(
                 onTap: _saving ? null : _clearRating,
-                child: const Text(
+                child: Text(
                   'Clear',
                   style: TextStyle(
                     fontSize: 11,
-                    color: AppColors.roseLight,
+                    color: c.roseAccent,
                     decoration: TextDecoration.underline,
                   ),
                 ),
@@ -116,10 +117,10 @@ class _RatingBarWidgetState extends State<RatingBarWidget> {
                       ? AppColors.amber
                       : filled
                           ? AppColors.amber.withValues(alpha: 0.18)
-                          : AppColors.surfaceMuted,
+                          : c.surfaceMuted,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
-                    color: filled ? AppColors.amber.withValues(alpha: 0.6) : AppColors.borderStrong,
+                    color: filled ? AppColors.amber.withValues(alpha: 0.6) : c.borderStrong,
                   ),
                 ),
                 child: Text(
@@ -130,8 +131,8 @@ class _RatingBarWidgetState extends State<RatingBarWidget> {
                     color: active
                         ? Colors.black
                         : filled
-                            ? AppColors.amberLight
-                            : AppColors.textSecondary,
+                            ? c.amberAccent
+                            : c.textSecondary,
                   ),
                 ),
               ),

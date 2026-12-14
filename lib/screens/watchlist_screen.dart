@@ -137,6 +137,7 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final app = AppStateScope.of(context);
     if (app.loading) {
       return const ShimmerBootScreen();
@@ -148,7 +149,7 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.bookmark_outline, size: 48, color: AppColors.cyanLight),
+              Icon(Icons.bookmark_outline, size: 48, color: c.cyanAccent),
               const SizedBox(height: 12),
               const Text(
                 'Sign in to see your Watchlist',
@@ -181,9 +182,9 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
             style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Movies & shows queued to watch next.',
-            style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 13, color: c.textSecondary),
           ),
           const SizedBox(height: 14),
           Wrap(
@@ -218,7 +219,7 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
                 padding: const EdgeInsets.all(20),
                 child: Column(
                   children: [
-                    Text(_error!, style: const TextStyle(color: AppColors.roseLight)),
+                    Text(_error!, style: TextStyle(color: c.roseAccent)),
                     const SizedBox(height: 8),
                     OutlinedButton(onPressed: _load, child: const Text('Retry')),
                   ],
@@ -229,13 +230,14 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
             Container(
               padding: const EdgeInsets.all(28),
               decoration: BoxDecoration(
+                color: c.surface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.border),
+                border: Border.all(color: c.border),
               ),
-              child: const Center(
+              child: Center(
                 child: Text(
                   'Your watchlist is empty.',
-                  style: TextStyle(color: AppColors.textSecondary),
+                  style: TextStyle(color: c.textSecondary),
                 ),
               ),
             )
@@ -260,6 +262,7 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
   }
 
   Widget _buildItemCard(WatchlistItem item) {
+    final c = context.palette;
     final title = item.movie?.title ?? item.show?.name ?? 'Item #${item.id}';
     final poster = item.movie?.posterPath ?? item.show?.posterPath;
     final busy = _busyItems.has(item.id);
@@ -279,9 +282,9 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: c.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: c.border),
       ),
       child: Row(
         children: [
@@ -298,16 +301,16 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
                   children: [
                     Text(
                       item.itemType.toUpperCase(),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.cyanLight,
+                        color: c.cyanAccent,
                       ),
                     ),
                     const Spacer(),
                     IconButton(
                       onPressed: busy ? null : () => _remove(item.id),
-                      icon: const Icon(Icons.delete_outline, size: 18, color: AppColors.roseLight),
+                      icon: Icon(Icons.delete_outline, size: 18, color: c.roseAccent),
                       visualDensity: VisualDensity.compact,
                       tooltip: 'Remove',
                     ),
@@ -322,7 +325,7 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
                     style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                   ),
                 ),
-                Text('Rank #${item.rank}', style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                Text('Rank #${item.rank}', style: TextStyle(fontSize: 11, color: c.textMuted)),
                 const SizedBox(height: 8),
                 if (item.movie != null)
                   FilledButton.icon(

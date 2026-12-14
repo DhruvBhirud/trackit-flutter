@@ -49,6 +49,7 @@ class _ShimmerEffectState extends State<ShimmerEffect>
       return widget.child;
     }
 
+    final baseTint = context.palette.isDark ? Colors.white : Colors.black;
     return AnimatedBuilder(
       animation: _controller,
       child: widget.child,
@@ -61,11 +62,11 @@ class _ShimmerEffectState extends State<ShimmerEffect>
               begin: Alignment(slide - 0.65, -0.35),
               end: Alignment(slide + 0.65, 0.35),
               colors: [
-                Colors.white.withValues(alpha: 0.0),
-                Colors.white.withValues(alpha: 0.14),
-                Colors.white.withValues(alpha: 0.24),
-                Colors.white.withValues(alpha: 0.14),
-                Colors.white.withValues(alpha: 0.0),
+                baseTint.withValues(alpha: 0.0),
+                baseTint.withValues(alpha: 0.08),
+                baseTint.withValues(alpha: 0.16),
+                baseTint.withValues(alpha: 0.08),
+                baseTint.withValues(alpha: 0.0),
               ],
               stops: const [0.0, 0.35, 0.5, 0.65, 1.0],
             ).createShader(bounds);
@@ -94,21 +95,15 @@ class ShimmerBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final box = Container(
       width: width,
       height: height,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.white.withValues(alpha: 0.09),
-            Colors.white.withValues(alpha: 0.04),
-          ],
-        ),
+        color: c.surfaceMuted,
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.07),
+          color: c.border,
           width: 0.6,
         ),
       ),
@@ -342,6 +337,7 @@ class ShimmerBootScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     return Scaffold(
       body: LiquidGlassBackground(
         child: Center(
@@ -349,27 +345,27 @@ class ShimmerBootScreen extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 28),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 360),
-              child: const GlassCard(
+              child: GlassCard(
                 borderRadius: 24,
-                padding: EdgeInsets.all(22),
+                padding: const EdgeInsets.all(22),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    ShimmerBox(width: 48, height: 48, radius: 14),
-                    SizedBox(height: 14),
+                    const ShimmerBox(width: 48, height: 48, radius: 14),
+                    const SizedBox(height: 14),
                     Text(
                       'TrackIT',
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -0.4,
-                        color: AppColors.textPrimary,
+                        color: c.textPrimary,
                       ),
                     ),
-                    SizedBox(height: 14),
-                    ShimmerBox(height: 12, radius: 6),
-                    SizedBox(height: 8),
-                    ShimmerBox(width: 180, height: 12, radius: 6),
+                    const SizedBox(height: 14),
+                    const ShimmerBox(height: 12, radius: 6),
+                    const SizedBox(height: 8),
+                    const ShimmerBox(width: 180, height: 12, radius: 6),
                   ],
                 ),
               ),

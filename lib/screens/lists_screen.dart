@@ -63,10 +63,11 @@ class _ListsScreenState extends State<ListsScreen> {
 
   void _showSnack(String msg, {bool error = false}) {
     if (!mounted) return;
+    final c = context.palette;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(msg),
-        backgroundColor: error ? AppColors.rose : AppColors.surfaceHighlight,
+        backgroundColor: error ? AppColors.rose : c.surfaceHighlight,
       ),
     );
   }
@@ -79,8 +80,10 @@ class _ListsScreenState extends State<ListsScreen> {
     final saved = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => AlertDialog(
-          backgroundColor: AppColors.surface,
+        builder: (ctx, setModalState) {
+          final c = ctx.palette;
+          return AlertDialog(
+          backgroundColor: c.surface,
           title: Text(existing == null ? 'Create Custom List' : 'Edit Custom List'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -105,9 +108,9 @@ class _ListsScreenState extends State<ListsScreen> {
               SwitchListTile.adaptive(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Public List', style: TextStyle(fontSize: 14)),
-                subtitle: const Text(
+                subtitle: Text(
                   'Visible on your profile',
-                  style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 11, color: c.textSecondary),
                 ),
                 value: isPublic,
                 onChanged: (v) => setModalState(() => isPublic = v),
@@ -124,7 +127,8 @@ class _ListsScreenState extends State<ListsScreen> {
               child: Text(existing == null ? 'Create' : 'Save'),
             ),
           ],
-        ),
+        );
+        },
       ),
     );
 
@@ -204,6 +208,7 @@ class _ListsScreenState extends State<ListsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final app = AppStateScope.of(context);
     final pad = MediaQuery.paddingOf(context);
 
@@ -222,13 +227,13 @@ class _ListsScreenState extends State<ListsScreen> {
       ),
       body: LiquidGlassBackground(
         child: !app.isLoggedIn
-            ? const Center(
+            ? Center(
                 child: Padding(
-                  padding: EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(24),
                   child: Text(
                     'Sign in from the More tab to create and share custom lists.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: AppColors.textSecondary),
+                    style: TextStyle(color: c.textSecondary),
                   ),
                 ),
               )
@@ -252,7 +257,7 @@ class _ListsScreenState extends State<ListsScreen> {
                           children: [
                             Text(
                               _error!,
-                              style: const TextStyle(color: AppColors.roseLight),
+                              style: TextStyle(color: c.roseAccent),
                             ),
                             const SizedBox(height: 8),
                             FilledButton(
@@ -267,17 +272,17 @@ class _ListsScreenState extends State<ListsScreen> {
                         padding: const EdgeInsets.all(24),
                         child: Column(
                           children: [
-                            const Icon(Icons.playlist_add, size: 42, color: AppColors.indigoLight),
+                            Icon(Icons.playlist_add, size: 42, color: c.indigoAccent),
                             const SizedBox(height: 10),
                             const Text(
                               'No Custom Lists Yet',
                               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                             ),
                             const SizedBox(height: 4),
-                            const Text(
+                            Text(
                               'Group movies & shows into watch orders, favorites, or weekend picks.',
                               textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                              style: TextStyle(fontSize: 13, color: c.textSecondary),
                             ),
                             const SizedBox(height: 14),
                             FilledButton.icon(
@@ -335,6 +340,7 @@ class _CustomListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     return GestureDetector(
       onTap: onOpen,
       child: GlassCard(
@@ -359,7 +365,7 @@ class _CustomListCard extends StatelessWidget {
                             )
                           : Container(
                               decoration: BoxDecoration(
-                                color: AppColors.surfaceMuted,
+                                color: c.surfaceMuted,
                                 borderRadius: BorderRadius.circular(8),
                               ),
                             ),
@@ -388,9 +394,9 @@ class _CustomListCard extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceMuted,
+                    color: c.surfaceMuted,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(color: c.border),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -398,7 +404,7 @@ class _CustomListCard extends StatelessWidget {
                       Icon(
                         list.isPublic ? Icons.public : Icons.lock_outline,
                         size: 13,
-                        color: list.isPublic ? AppColors.emeraldLight : AppColors.amberLight,
+                        color: list.isPublic ? c.emeraldAccent : c.amberAccent,
                       ),
                       const SizedBox(width: 4),
                       Text(
@@ -417,7 +423,7 @@ class _CustomListCard extends StatelessWidget {
               list.description!,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 12, color: c.textSecondary),
             ),
           ],
           const SizedBox(height: 10),
@@ -425,10 +431,10 @@ class _CustomListCard extends StatelessWidget {
             children: [
               Text(
                 '${list.itemsCount} ${list.itemsCount == 1 ? 'title' : 'titles'}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.indigoLight,
+                  color: c.indigoAccent,
                 ),
               ),
               const Spacer(),
@@ -440,7 +446,7 @@ class _CustomListCard extends StatelessWidget {
               ),
               IconButton(
                 onPressed: onDelete,
-                icon: const Icon(Icons.delete_outline, size: 18, color: AppColors.roseLight),
+                icon: Icon(Icons.delete_outline, size: 18, color: c.roseAccent),
                 tooltip: 'Delete List',
                 visualDensity: VisualDensity.compact,
               ),

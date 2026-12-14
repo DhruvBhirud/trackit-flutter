@@ -364,6 +364,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final app = AppStateScope.of(context);
     final profile = _profile;
     final isSelf = app.user?.username == widget.username;
@@ -381,7 +382,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(_error ?? 'User not found',
-                            style: const TextStyle(color: AppColors.roseLight)),
+                            style: TextStyle(color: c.roseAccent)),
                         const SizedBox(height: 10),
                         ElevatedButton(onPressed: _loadProfile, child: const Text('Retry')),
                       ],
@@ -447,7 +448,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
                           controller: _tabController,
                           isScrollable: true,
                           tabAlignment: TabAlignment.start,
-                          indicatorColor: AppColors.indigoLight,
+                          indicatorColor: c.indigoAccent,
                           tabs: [
                             Tab(text: 'Shows (${profile.showsWatching + profile.showsCompleted})'),
                             Tab(text: 'Movies (${profile.moviesWatched})'),
@@ -505,15 +506,16 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
   }
 
   Widget _buildHeaderCard(AppState app, CommunityUserSummary profile, bool isSelf) {
+    final c = context.palette;
     final name = profile.displayName.isNotEmpty ? profile.displayName : profile.username;
     final initial = name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : '?';
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: c.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: c.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -525,10 +527,10 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
                 backgroundColor: AppColors.indigo.withValues(alpha: 0.25),
                 child: Text(
                   initial,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.indigoLight,
+                    color: c.indigoAccent,
                   ),
                 ),
               ),
@@ -549,13 +551,13 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
                         ),
                         if (profile.isPrivate) ...[
                           const SizedBox(width: 6),
-                          const Icon(Icons.lock, size: 15, color: AppColors.amberLight),
+                          Icon(Icons.lock, size: 15, color: c.amberAccent),
                         ],
                       ],
                     ),
                     Text(
                       '@${profile.username}',
-                      style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                      style: TextStyle(fontSize: 13, color: c.textSecondary),
                     ),
                   ],
                 ),
@@ -600,7 +602,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
                         profile.isPrivate
                             ? 'Followers must be approved before viewing your library.'
                             : 'Anyone can view your watched library and follow you.',
-                        style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                        style: TextStyle(fontSize: 11, color: c.textSecondary),
                       ),
                     ],
                   ),
@@ -631,20 +633,20 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceHighlight,
+                    color: c.surfaceHighlight,
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Follows you',
-                    style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                    style: TextStyle(fontSize: 11, color: c.textSecondary),
                   ),
                 ),
                 const SizedBox(width: 8),
                 TextButton(
                   onPressed: () => _removeSelfFollower(profile.username),
-                  child: const Text(
+                  child: Text(
                     'Remove Follower',
-                    style: TextStyle(fontSize: 12, color: AppColors.roseLight),
+                    style: TextStyle(fontSize: 12, color: c.roseAccent),
                   ),
                 ),
               ],
@@ -656,6 +658,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
   }
 
   Widget _buildShowsTab() {
+    final c = context.palette;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -704,10 +707,10 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
         if (_showsLoading)
           const ShimmerMediaCardList(itemCount: 3)
         else if (_showsPage.items.isEmpty)
-          const Center(
+          Center(
             child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text('No shows in this view.', style: TextStyle(color: AppColors.textSecondary)),
+              padding: const EdgeInsets.all(24),
+              child: Text('No shows in this view.', style: TextStyle(color: c.textSecondary)),
             ),
           )
         else ...[
@@ -718,10 +721,10 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
               title: Text(s.show.name, style: const TextStyle(fontWeight: FontWeight.w600)),
               subtitle: Text(
                 '${s.episodesWatched}/${s.airedEpisodes} eps (${s.progressPercent.toStringAsFixed(0)}%) · ${s.status}',
-                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 12, color: c.textSecondary),
               ),
               trailing: s.rating != null
-                  ? Text('${s.rating}/10', style: const TextStyle(color: AppColors.amberLight))
+                  ? Text('${s.rating}/10', style: TextStyle(color: c.amberAccent))
                   : null,
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => ShowDetailScreen(showId: s.show.id)),
@@ -742,6 +745,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
   }
 
   Widget _buildMoviesTab() {
+    final c = context.palette;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -763,10 +767,10 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
         if (_moviesLoading)
           const ShimmerMediaCardList(itemCount: 3)
         else if (_moviesPage.items.isEmpty)
-          const Center(
+          Center(
             child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text('No movies watched yet.', style: TextStyle(color: AppColors.textSecondary)),
+              padding: const EdgeInsets.all(24),
+              child: Text('No movies watched yet.', style: TextStyle(color: c.textSecondary)),
             ),
           )
         else ...[
@@ -777,10 +781,10 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
               title: Text(m.movie.title, style: const TextStyle(fontWeight: FontWeight.w600)),
               subtitle: Text(
                 '${m.movie.year ?? ''} · ${m.plays} ${m.plays == 1 ? 'play' : 'plays'}',
-                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 12, color: c.textSecondary),
               ),
               trailing: m.rating != null
-                  ? Text('${m.rating}/10', style: const TextStyle(color: AppColors.amberLight))
+                  ? Text('${m.rating}/10', style: TextStyle(color: c.amberAccent))
                   : null,
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => MovieDetailScreen(movieId: m.movie.id)),
@@ -827,10 +831,10 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
         if (_wlLoading)
           const ShimmerMediaCardList(itemCount: 3)
         else if (_wlPage.items.isEmpty)
-          const Center(
+          Center(
             child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text('Watchlist is empty.', style: TextStyle(color: AppColors.textSecondary)),
+              padding: const EdgeInsets.all(24),
+              child: Text('Watchlist is empty.', style: TextStyle(color: context.palette.textSecondary)),
             ),
           )
         else ...[
@@ -849,7 +853,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
               ),
               subtitle: Text(
                 wl.itemType == 'movie' ? 'Movie' : 'TV Show',
-                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 12, color: context.palette.textSecondary),
               ),
               onTap: () {
                 if (wl.movie != null) {
@@ -878,6 +882,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
   }
 
   Widget _buildListsTab(bool isSelf) {
+    final c = context.palette;
     if (_listsLoading) return const ShimmerListSkeleton(itemCount: 4, scrollable: true);
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -906,7 +911,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
                 isSelf
                     ? 'You have not created any custom lists yet.'
                     : '@${widget.username} has not shared any public lists yet.',
-                style: const TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: c.textSecondary),
               ),
             ),
           )
@@ -940,7 +945,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
                                       )
                                     : Container(
                                         decoration: BoxDecoration(
-                                          color: AppColors.surfaceMuted,
+                                          color: c.surfaceMuted,
                                           borderRadius: BorderRadius.circular(8),
                                         ),
                                       ),
@@ -965,7 +970,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
                         Icon(
                           list.isPublic ? Icons.public : Icons.lock_outline,
                           size: 14,
-                          color: list.isPublic ? AppColors.emeraldLight : AppColors.amberLight,
+                          color: list.isPublic ? c.emeraldAccent : c.amberAccent,
                         ),
                       ],
                     ),
@@ -975,16 +980,16 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
                         list.description!,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                        style: TextStyle(fontSize: 12, color: c.textSecondary),
                       ),
                     ],
                     const SizedBox(height: 6),
                     Text(
                       '${list.itemsCount} ${list.itemsCount == 1 ? 'title' : 'titles'}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.indigoLight,
+                        color: c.indigoAccent,
                       ),
                     ),
                   ],
@@ -1006,8 +1011,8 @@ class _PublicProfileScreenState extends State<PublicProfileScreen>
   }) {
     if (loading) return const ShimmerListSkeleton(itemCount: 4, scrollable: true);
     if (page.items.isEmpty) {
-      return const Center(
-        child: Text('No users in this list.', style: TextStyle(color: AppColors.textSecondary)),
+      return Center(
+        child: Text('No users in this list.', style: TextStyle(color: context.palette.textSecondary)),
       );
     }
     return ListView(
@@ -1047,20 +1052,21 @@ class _PrivateLockView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.lock_outline, size: 42, color: AppColors.amberLight),
+            Icon(Icons.lock_outline, size: 42, color: c.amberAccent),
             const SizedBox(height: 10),
             Text(
               profile.followRequested
                   ? 'Follow request pending. Once @${profile.username} approves, you can view their library.'
                   : 'This profile is private. Follow @${profile.username} to request access.',
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: c.textSecondary),
             ),
           ],
         ),
@@ -1081,7 +1087,7 @@ class _MiniBadge extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(value, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-        Text(label, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+        Text(label, style: TextStyle(fontSize: 11, color: context.palette.textSecondary)),
       ],
     );
   }
@@ -1100,11 +1106,11 @@ class _TabHeaderDelegate extends SliverPersistentHeaderDelegate {
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
     return Container(
-      color: AppColors.background,
+      color: context.palette.background,
       child: tabBar,
     );
   }
 
   @override
-  bool shouldRebuild(covariant _TabHeaderDelegate oldDelegate) => false;
+  bool shouldRebuild(covariant _TabHeaderDelegate oldDelegate) => tabBar != oldDelegate.tabBar;
 }

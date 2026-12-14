@@ -43,9 +43,9 @@ Future<void> showServerUrlDialog(BuildContext context, AppState app) async {
               children: [
                 TextButton(
                   onPressed: () => Navigator.of(ctx).pop(),
-                  child: const Text(
+                  child: Text(
                     'Cancel',
-                    style: TextStyle(color: AppColors.textSecondary),
+                    style: TextStyle(color: ctx.palette.textSecondary),
                   ),
                 ),
                 TextButton(

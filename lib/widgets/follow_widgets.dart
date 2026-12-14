@@ -24,6 +24,7 @@ class FollowButtonWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final String label;
     final Color bg;
     final Color fg;
@@ -31,18 +32,18 @@ class FollowButtonWidget extends StatelessWidget {
 
     if (busy) {
       label = '...';
-      bg = AppColors.surfaceHighlight;
-      fg = AppColors.textSecondary;
+      bg = c.surfaceHighlight;
+      fg = c.textSecondary;
       side = null;
     } else if (isFollowing) {
       label = 'Following';
-      bg = AppColors.surfaceMuted;
-      fg = AppColors.textPrimary;
-      side = const BorderSide(color: AppColors.borderStrong);
+      bg = c.surfaceMuted;
+      fg = c.textPrimary;
+      side = BorderSide(color: c.borderStrong);
     } else if (followRequested) {
       label = 'Requested';
       bg = AppColors.amber.withValues(alpha: 0.16);
-      fg = AppColors.amberLight;
+      fg = c.amberAccent;
       side = BorderSide(color: AppColors.amber.withValues(alpha: 0.5));
     } else if (followsYou) {
       label = 'Follow Back';
@@ -101,6 +102,7 @@ class UserFollowCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final name = profile.displayName.isNotEmpty ? profile.displayName : profile.username;
     final initials = name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : '?';
 
@@ -117,12 +119,12 @@ class UserFollowCard extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 20,
-                  backgroundColor: AppColors.indigo.withValues(alpha: 0.25),
+                  backgroundColor: AppColors.indigo.withValues(alpha: c.isDark ? 0.25 : 0.14),
                   child: Text(
                     initials,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: AppColors.indigoLight,
+                      color: c.indigoAccent,
                     ),
                   ),
                 ),
@@ -143,13 +145,13 @@ class UserFollowCard extends StatelessWidget {
                           ),
                           if (profile.isPrivate) ...[
                             const SizedBox(width: 4),
-                            const Icon(Icons.lock, size: 12, color: AppColors.amberLight),
+                            Icon(Icons.lock, size: 12, color: c.amberAccent),
                           ],
                         ],
                       ),
                       Text(
                         '@${profile.username}',
-                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                        style: TextStyle(fontSize: 12, color: c.textSecondary),
                       ),
                     ],
                   ),
@@ -170,7 +172,7 @@ class UserFollowCard extends StatelessWidget {
               profile.canViewLibrary
                   ? '${profile.showsWatching + profile.showsCompleted} shows · ${profile.moviesWatched} movies · ${profile.watchlistCount} watchlist · ${profile.followersCount} followers'
                   : 'Private library · ${profile.followersCount} followers · ${profile.followingCount} following',
-              style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 11, color: c.textSecondary),
             ),
             if (profile.incomingRequestPending &&
                 (onAcceptRequest != null || onDeclineRequest != null)) ...[
@@ -206,10 +208,11 @@ class UserFollowCard extends StatelessWidget {
               const SizedBox(height: 8),
               TextButton.icon(
                 onPressed: busy ? null : onRemoveFollower,
-                icon: const Icon(Icons.person_remove_outlined, size: 14, color: AppColors.roseLight),
-                label: const Text(
+                icon: Icon(Icons.person_remove_outlined,
+                    size: 14, color: context.palette.roseAccent),
+                label: Text(
                   'Remove follower',
-                  style: TextStyle(fontSize: 11, color: AppColors.roseLight),
+                  style: TextStyle(fontSize: 11, color: context.palette.roseAccent),
                 ),
                 style: TextButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),

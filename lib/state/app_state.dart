@@ -16,6 +16,7 @@ class AppState extends ChangeNotifier {
   static const _kUserJsonKey = 'trackit_user_json';
   static const _kBaseUrlKey = 'trackit_api_base_url';
   static const _kRegionKey = 'trackit_watch_region';
+  static const _kThemeModeKey = 'trackit_theme_mode';
 
   final TrackItApiClient api;
 
@@ -24,6 +25,7 @@ class AppState extends ChangeNotifier {
   int _unreadCount = 0;
   int _pendingRequestsCount = 0;
   String _watchRegion = 'US';
+  ThemeMode _themeMode = ThemeMode.dark;
   DateTime? _lastUnreadFetch;
 
   User? get user => _user;
@@ -33,6 +35,7 @@ class AppState extends ChangeNotifier {
   int get pendingRequestsCount => _pendingRequestsCount;
   int get badgeTotal => _unreadCount > _pendingRequestsCount ? _unreadCount : _pendingRequestsCount;
   String get watchRegion => _watchRegion;
+  ThemeMode get themeMode => _themeMode;
   String get apiBaseUrl => api.baseUrl;
 
   Future<void> init() async {
@@ -41,10 +44,16 @@ class AppState extends ChangeNotifier {
     final savedToken = prefs.getString(_kTokenKey);
     final savedUser = _readPersistedUser(prefs);
     final savedRegion = prefs.getString(_kRegionKey);
+    final savedTheme = prefs.getString(_kThemeModeKey);
 
     if (savedRegion != null && RegExp(r'^[A-Za-z]{2}$').hasMatch(savedRegion)) {
       _watchRegion = savedRegion.toUpperCase();
     }
+    _themeMode = switch (savedTheme) {
+      'light' => ThemeMode.light,
+      'system' => ThemeMode.system,
+      _ => ThemeMode.dark,
+    };
     api.configure(
       baseUrl: savedUrl ?? AppConfig.defaultApiBaseUrl,
       token: savedToken,
@@ -166,6 +175,19 @@ class AppState extends ChangeNotifier {
     _watchRegion = upper;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kRegionKey, upper);
+    notifyListeners();
+  }
+
+  Future<void> setThemeMode(ThemeMode mode) async {
+    if (_themeMode == mode) return;
+    _themeMode = mode;
+    final raw = switch (mode) {
+      ThemeMode.light => 'light',
+      ThemeMode.system => 'system',
+      ThemeMode.dark => 'dark',
+    };
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kThemeModeKey, raw);
     notifyListeners();
   }
 

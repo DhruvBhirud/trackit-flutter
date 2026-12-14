@@ -454,6 +454,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final app = AppStateScope.of(context);
     final pad = MediaQuery.paddingOf(context);
     return RefreshIndicator.adaptive(
@@ -468,7 +469,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               padding: const EdgeInsets.all(16),
               margin: const EdgeInsets.only(bottom: 16),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: c.surface,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: AppColors.indigo.withValues(alpha: 0.45)),
               ),
@@ -480,9 +481,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     'Sign in to track episode progress, build your watchlist, connect with friends, and sync backups.',
-                    style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                    style: TextStyle(fontSize: 13, color: c.textSecondary),
                   ),
                   const SizedBox(height: 12),
                   Row(
@@ -512,7 +513,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.play_circle_outline, size: 20, color: AppColors.emeraldLight),
+                    Icon(Icons.play_circle_outline, size: 20, color: c.emeraldAccent),
                     const SizedBox(width: 6),
                     Text(
                       'Up Next (${_upNextPage.total})',
@@ -572,9 +573,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
               GlassCard(
                 borderRadius: 16,
                 padding: const EdgeInsets.all(16),
-                child: const Text(
+                child: Text(
                   "You're all caught up! Watch an episode from a show to add it to Up Next.",
-                  style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 13, color: c.textSecondary),
                 ),
               )
             else
@@ -611,7 +612,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 Text(
                   '${_showsPage.total} tracked',
-                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 12, color: c.textSecondary),
                 ),
               ],
             ),
@@ -695,20 +696,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: c.surface,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(color: c.border),
                 ),
                 child: Column(
                   children: [
-                    const Icon(Icons.tv_off, size: 34, color: AppColors.textMuted),
+                    Icon(Icons.tv_off, size: 34, color: c.textMuted),
                     const SizedBox(height: 8),
                     Text(
                       _search.isNotEmpty || _statusFilter != 'all'
                           ? 'No matching shows in your library.'
-                          : 'No tracked shows yet. Import one below or from Discover.',
+                          : 'No tracked shows yet. Pick one below or from Discover.',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                      style: TextStyle(color: c.textSecondary, fontSize: 13),
                     ),
                   ],
                 ),
@@ -829,6 +830,7 @@ class _UpNextCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final p = item.progress;
     final nextEp = p.nextEpisode;
     final pct = (p.progressPercent.clamp(0, 100)) / 100.0;
@@ -869,10 +871,10 @@ class _UpNextCard extends StatelessWidget {
                     if (nextEp != null) ...[
                       Text(
                         'S${nextEp.seasonNumber}E${nextEp.episodeNumber}${nextEp.airDate != null ? ' · ${nextEp.airDate}' : ''}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.indigoLight,
+                          color: c.indigoAccent,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -880,7 +882,7 @@ class _UpNextCard extends StatelessWidget {
                         nextEp.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                        style: TextStyle(fontSize: 12, color: c.textSecondary),
                       ),
                     ],
                     const SizedBox(height: 8),
@@ -889,14 +891,14 @@ class _UpNextCard extends StatelessWidget {
                       child: LinearProgressIndicator(
                         value: pct,
                         minHeight: 5,
-                        backgroundColor: AppColors.surfaceMuted,
+                        backgroundColor: c.surfaceMuted,
                         color: AppColors.emerald,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       '${p.episodesWatched}/${p.airedEpisodes} aired (${p.progressPercent.toStringAsFixed(0)}%)',
-                      style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                      style: TextStyle(fontSize: 11, color: c.textMuted),
                     ),
                   ],
                 ),
@@ -962,6 +964,7 @@ class _MyShowCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final p = item.progress;
     final nextEp = p.nextEpisode;
     final inWatchlist = p.watchlistId != null;
@@ -1004,15 +1007,15 @@ class _MyShowCard extends StatelessWidget {
                         if (item.show.year != null)
                           Text(
                             '${item.show.year}',
-                            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                            style: TextStyle(fontSize: 12, color: c.textSecondary),
                           ),
                         if (item.show.year != null) const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
                             color: p.status == 'completed'
-                                ? AppColors.emerald.withValues(alpha: 0.16)
-                                : AppColors.indigo.withValues(alpha: 0.16),
+                                ? AppColors.emerald.withValues(alpha: c.isDark ? 0.16 : 0.12)
+                                : AppColors.indigo.withValues(alpha: c.isDark ? 0.16 : 0.12),
                             borderRadius: BorderRadius.circular(5),
                           ),
                           child: Text(
@@ -1021,18 +1024,18 @@ class _MyShowCard extends StatelessWidget {
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
                               color: p.status == 'completed'
-                                  ? AppColors.emeraldLight
-                                  : AppColors.indigoLight,
+                                  ? c.emeraldAccent
+                                  : c.indigoAccent,
                             ),
                           ),
                         ),
                         if (p.rating != null) ...[
                           const SizedBox(width: 8),
-                          Icon(Icons.star, size: 13, color: AppColors.amberLight),
+                          Icon(Icons.star, size: 13, color: c.amberAccent),
                           const SizedBox(width: 2),
                           Text(
                             '${p.rating}/10',
-                            style: const TextStyle(fontSize: 11, color: AppColors.amberLight),
+                            style: TextStyle(fontSize: 11, color: c.amberAccent),
                           ),
                         ],
                       ],
@@ -1043,14 +1046,14 @@ class _MyShowCard extends StatelessWidget {
                       child: LinearProgressIndicator(
                         value: pct,
                         minHeight: 6,
-                        backgroundColor: AppColors.surfaceMuted,
+                        backgroundColor: c.surfaceMuted,
                         color: p.status == 'completed' ? AppColors.emerald : AppColors.indigo,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       '${p.episodesWatched}/${p.airedEpisodes} aired (${p.progressPercent.toStringAsFixed(0)}%)',
-                      style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                      style: TextStyle(fontSize: 11, color: c.textSecondary),
                     ),
                   ],
                 ),
@@ -1107,7 +1110,7 @@ class _MyShowCard extends StatelessWidget {
                 icon: Icon(
                   inWatchlist ? Icons.bookmark : Icons.bookmark_border,
                   size: 18,
-                  color: inWatchlist ? AppColors.amberLight : AppColors.textSecondary,
+                  color: inWatchlist ? c.amberAccent : c.textSecondary,
                 ),
               ),
               const SizedBox(width: 4),
@@ -1117,7 +1120,7 @@ class _MyShowCard extends StatelessWidget {
                 icon: Icon(
                   p.hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined,
                   size: 18,
-                  color: p.hidden ? AppColors.amberLight : AppColors.textSecondary,
+                  color: p.hidden ? c.amberAccent : c.textSecondary,
                 ),
               ),
               const SizedBox(width: 4),
@@ -1130,10 +1133,10 @@ class _MyShowCard extends StatelessWidget {
                   title: item.show.name,
                 ),
                 tooltip: 'Add to Custom List',
-                icon: const Icon(
+                icon: Icon(
                   Icons.playlist_add,
                   size: 18,
-                  color: AppColors.indigoLight,
+                  color: c.indigoAccent,
                 ),
               ),
             ],
@@ -1152,6 +1155,7 @@ class _ErrorCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -1161,10 +1165,10 @@ class _ErrorCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline, color: AppColors.roseLight),
+          Icon(Icons.error_outline, color: c.roseAccent),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(message, style: const TextStyle(fontSize: 13, color: AppColors.roseLight)),
+            child: Text(message, style: TextStyle(fontSize: 13, color: c.roseAccent)),
           ),
           TextButton(onPressed: onRetry, child: const Text('Retry')),
         ],

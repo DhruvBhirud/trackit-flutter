@@ -150,6 +150,7 @@ class _ApiAppsScreenState extends State<ApiAppsScreen> {
   @override
   Widget build(BuildContext context) {
     final app = AppStateScope.of(context);
+    final c = context.palette;
     return Scaffold(
       appBar: AppBar(title: const Text('API Apps (OAuth & Trakt)')),
       body: !app.isLoggedIn
@@ -167,9 +168,9 @@ class _ApiAppsScreenState extends State<ApiAppsScreen> {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: c.surface,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(color: c.border),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -181,7 +182,7 @@ class _ApiAppsScreenState extends State<ApiAppsScreen> {
                       const SizedBox(height: 4),
                       Text(
                         'Base URL: ${app.apiBaseUrl}\nUse your Client ID as trakt-api-key header for Plex, Kodi, or custom scrobblers.',
-                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.4),
+                        style: TextStyle(fontSize: 12, color: c.textSecondary, height: 1.4),
                       ),
                       const SizedBox(height: 8),
                       OutlinedButton.icon(
@@ -206,12 +207,12 @@ class _ApiAppsScreenState extends State<ApiAppsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Copy your Client Secret now (shown once):',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.emeraldLight,
+                            color: c.emeraldAccent,
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -238,9 +239,9 @@ class _ApiAppsScreenState extends State<ApiAppsScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: c.surface,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(color: c.border),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -285,11 +286,11 @@ class _ApiAppsScreenState extends State<ApiAppsScreen> {
                 if (_loading)
                   const ShimmerListSkeleton(itemCount: 3, padding: EdgeInsets.zero)
                 else if (_error != null)
-                  Text(_error!, style: const TextStyle(color: AppColors.roseLight))
+                  Text(_error!, style: TextStyle(color: c.roseAccent))
                 else if (_apps.isEmpty)
-                  const Text(
+                  Text(
                     'No OAuth applications created yet.',
-                    style: TextStyle(color: AppColors.textSecondary),
+                    style: TextStyle(color: c.textSecondary),
                   )
                 else
                   for (final client in _apps)
@@ -297,9 +298,9 @@ class _ApiAppsScreenState extends State<ApiAppsScreen> {
                       margin: const EdgeInsets.only(bottom: 10),
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
+                        color: c.surface,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.border),
+                        border: Border.all(color: c.border),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -314,8 +315,8 @@ class _ApiAppsScreenState extends State<ApiAppsScreen> {
                                 ),
                               ),
                               IconButton(
-                                icon: const Icon(Icons.delete_outline,
-                                    size: 18, color: AppColors.roseLight),
+                                icon: Icon(Icons.delete_outline,
+                                    size: 18, color: c.roseAccent),
                                 onPressed: _deletingIds.has(client.clientId)
                                     ? null
                                     : () => _deleteApp(client),
@@ -325,13 +326,13 @@ class _ApiAppsScreenState extends State<ApiAppsScreen> {
                           if (client.description.isNotEmpty)
                             Text(
                               client.description,
-                              style: const TextStyle(
-                                  fontSize: 12, color: AppColors.textSecondary),
+                              style: TextStyle(
+                                  fontSize: 12, color: c.textSecondary),
                             ),
                           const SizedBox(height: 4),
                           SelectableText(
                             'Client ID: ${client.clientId}',
-                            style: const TextStyle(fontSize: 12, color: AppColors.indigoLight),
+                            style: TextStyle(fontSize: 12, color: c.indigoAccent),
                           ),
                         ],
                       ),

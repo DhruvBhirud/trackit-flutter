@@ -181,6 +181,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final app = AppStateScope.of(context);
     final pad = MediaQuery.paddingOf(context);
 
@@ -199,7 +200,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(CupertinoIcons.clock, size: 42, color: AppColors.indigoLight),
+                        Icon(CupertinoIcons.clock, size: 42, color: c.indigoAccent),
                         const SizedBox(height: 12),
                         const Text(
                           'Sign in to browse and edit your chronological watch history.',
@@ -304,11 +305,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         accentBorder: AppColors.rose.withValues(alpha: 0.4),
                         child: Row(
                           children: [
-                            const Icon(Icons.error_outline, color: AppColors.roseLight),
+                            Icon(Icons.error_outline, color: c.roseAccent),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(_error!,
-                                  style: const TextStyle(color: AppColors.roseLight)),
+                                  style: TextStyle(color: c.roseAccent)),
                             ),
                             TextButton(onPressed: _loadHistory, child: const Text('Retry')),
                           ],
@@ -317,13 +318,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     else if (_pageData.items.isEmpty)
                       GlassCard(
                         padding: const EdgeInsets.all(24),
-                        child: const Column(
+                        child: Column(
                           children: [
-                            Icon(CupertinoIcons.clock, size: 36, color: AppColors.textMuted),
-                            SizedBox(height: 8),
+                            Icon(CupertinoIcons.clock, size: 36, color: c.textMuted),
+                            const SizedBox(height: 8),
                             Text(
                               'No watch plays found yet.',
-                              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                              style: TextStyle(fontSize: 13, color: c.textSecondary),
                             ),
                           ],
                         ),
@@ -393,6 +394,7 @@ class _HistoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final isMovie = item.itemType == 'movie' && item.movie != null;
     final posterPath = isMovie ? item.movie!.posterPath : (item.show?.posterPath ?? '');
     final title = isMovie ? item.movie!.title : (item.show?.name ?? 'Show');
@@ -424,19 +426,19 @@ class _HistoryCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
-                          color: isMovie ? AppColors.cyanLight : AppColors.indigoLight,
+                          color: isMovie ? c.cyanAccent : c.indigoAccent,
                         ),
                       ),
                       const SizedBox(width: 6),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceMuted,
+                          color: c.surfaceMuted,
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
                           item.action.toUpperCase(),
-                          style: const TextStyle(fontSize: 9, color: AppColors.textMuted),
+                          style: TextStyle(fontSize: 9, color: c.textMuted),
                         ),
                       ),
                     ],
@@ -453,12 +455,12 @@ class _HistoryCard extends StatelessWidget {
                       item.episode!.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                      style: TextStyle(fontSize: 12, color: c.textSecondary),
                     ),
                   const SizedBox(height: 3),
                   Text(
                     subtitleDate,
-                    style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                    style: TextStyle(fontSize: 11, color: c.textMuted),
                   ),
                 ],
               ),
@@ -467,12 +469,12 @@ class _HistoryCard extends StatelessWidget {
           IconButton(
             tooltip: 'Edit Watch Date',
             onPressed: onEditDate,
-            icon: const Icon(Icons.edit_calendar_outlined, size: 19, color: AppColors.indigoLight),
+            icon: Icon(Icons.edit_calendar_outlined, size: 19, color: c.indigoAccent),
           ),
           IconButton(
             tooltip: 'Remove Play',
             onPressed: onDelete,
-            icon: const Icon(Icons.delete_outline, size: 19, color: AppColors.roseLight),
+            icon: Icon(Icons.delete_outline, size: 19, color: c.roseAccent),
           ),
         ],
       ),

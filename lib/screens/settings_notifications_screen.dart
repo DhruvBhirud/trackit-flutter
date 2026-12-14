@@ -49,6 +49,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final app = AppStateScope.of(context);
     final user = app.user;
     final pad = MediaQuery.paddingOf(context);
@@ -58,13 +59,13 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
       appBar: const LiquidGlassAppBar(title: Text('Notification Settings')),
       body: LiquidGlassBackground(
         child: user == null
-            ? const Center(
+            ? Center(
                 child: Padding(
-                  padding: EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(24),
                   child: Text(
                     'Sign in from the More tab to configure release alerts.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: AppColors.textSecondary),
+                    style: TextStyle(color: c.textSecondary),
                   ),
                 ),
               )
@@ -81,7 +82,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                       padding: const EdgeInsets.all(12),
                       child: Text(
                         _error!,
-                        style: const TextStyle(color: AppColors.roseLight, fontSize: 13),
+                        style: TextStyle(color: c.roseAccent, fontSize: 13),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -91,7 +92,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                       padding: const EdgeInsets.all(12),
                       child: Text(
                         _notice!,
-                        style: const TextStyle(color: AppColors.emeraldLight, fontSize: 13),
+                        style: TextStyle(color: c.emeraldAccent, fontSize: 13),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -99,14 +100,14 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                   GlassSection(
                     children: [
                       SwitchListTile.adaptive(
-                        secondary: const Icon(Icons.tv_outlined, color: AppColors.indigoLight),
+                        secondary: Icon(Icons.tv_outlined, color: c.indigoAccent),
                         title: const Text(
                           'New Episode Alerts',
                           style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                         ),
-                        subtitle: const Text(
+                        subtitle: Text(
                           'Alert when a tracked or watchlisted show airs a new episode (excludes dropped shows)',
-                          style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                          style: TextStyle(fontSize: 12, color: c.textSecondary),
                         ),
                         value: user.notifyNewEpisodes,
                         onChanged: _busyKey != null
@@ -117,14 +118,14 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                                 ),
                       ),
                       SwitchListTile.adaptive(
-                        secondary: const Icon(Icons.movie_outlined, color: AppColors.cyanLight),
+                        secondary: Icon(Icons.movie_outlined, color: c.cyanAccent),
                         title: const Text(
                           'Movie Release Alerts',
                           style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                         ),
-                        subtitle: const Text(
+                        subtitle: Text(
                           'Alert when a watchlisted movie reaches its release date',
-                          style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                          style: TextStyle(fontSize: 12, color: c.textSecondary),
                         ),
                         value: user.notifyMovieReleases,
                         onChanged: _busyKey != null

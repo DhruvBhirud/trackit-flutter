@@ -21,71 +21,14 @@ class LiquidGlassBackground extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        const ColoredBox(color: AppColors.background),
-        Positioned(
-          top: -120,
-          left: -90,
-          child: IgnorePointer(
-            child: Container(
-              width: 340,
-              height: 340,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    AppColors.indigo.withValues(alpha: 0.24),
-                    AppColors.indigo.withValues(alpha: 0.0),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          top: 160,
-          right: -110,
-          child: IgnorePointer(
-            child: Container(
-              width: 300,
-              height: 300,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    AppColors.cyan.withValues(alpha: 0.14),
-                    AppColors.cyan.withValues(alpha: 0.0),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          bottom: -110,
-          left: 20,
-          child: IgnorePointer(
-            child: Container(
-              width: 320,
-              height: 320,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    AppColors.indigoLight.withValues(alpha: 0.11),
-                    AppColors.indigoLight.withValues(alpha: 0.0),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
+        ColoredBox(color: context.palette.background),
         child,
       ],
     );
   }
 }
 
-/// True backdrop-blurred Liquid Glass surface for floating bars, sheets, and modals.
+/// Frosted sober translucent surface for floating bars, sheets, and modals.
 class LiquidGlass extends StatelessWidget {
   final Widget child;
   final double borderRadius;
@@ -110,7 +53,8 @@ class LiquidGlass extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tint = tintColor ?? const Color(0xFF11192C);
+    final c = context.palette;
+    final tint = tintColor ?? c.surface;
     final radius = BorderRadius.circular(borderRadius);
 
     return Container(
@@ -120,9 +64,9 @@ class LiquidGlass extends StatelessWidget {
         boxShadow: shadows ??
             [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.36),
-                blurRadius: 24,
-                offset: const Offset(0, 10),
+                color: Colors.black.withValues(alpha: c.isDark ? 0.42 : 0.10),
+                blurRadius: 20,
+                offset: const Offset(0, 8),
               ),
             ],
       ),
@@ -134,18 +78,9 @@ class LiquidGlass extends StatelessWidget {
             padding: padding,
             decoration: BoxDecoration(
               borderRadius: radius,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Colors.white.withValues(alpha: 0.13),
-                  tint.withValues(alpha: 0.68),
-                  tint.withValues(alpha: 0.80),
-                ],
-                stops: const [0.0, 0.35, 1.0],
-              ),
+              color: tint.withValues(alpha: c.isDark ? 0.90 : 0.94),
               border: Border.all(
-                color: Colors.white.withValues(alpha: borderOpacity),
+                color: c.border,
                 width: 0.9,
               ),
             ),
@@ -157,7 +92,7 @@ class LiquidGlass extends StatelessWidget {
   }
 }
 
-/// Lightweight specular glass card for high-FPS scrollable lists.
+/// Sober matte card surface for scrollable lists and detail sections.
 class GlassCard extends StatelessWidget {
   final Widget child;
   final double borderRadius;
@@ -176,32 +111,26 @@ class GlassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final radius = BorderRadius.circular(borderRadius);
     return Container(
       margin: margin,
       decoration: BoxDecoration(
         borderRadius: radius,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.white.withValues(alpha: 0.11),
-            const Color(0xFF0E162B).withValues(alpha: 0.84),
-            const Color(0xFF070C18).withValues(alpha: 0.92),
-          ],
-          stops: const [0.0, 0.32, 1.0],
-        ),
+        color: c.surface,
         border: Border.all(
-          color: accentBorder ?? Colors.white.withValues(alpha: 0.14),
-          width: 0.85,
+          color: accentBorder ?? c.border,
+          width: 1.0,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.26),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        boxShadow: c.isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
       ),
       child: Padding(
         padding: padding,
@@ -243,7 +172,7 @@ class GlassSection extends StatelessWidget {
                   height: 0.6,
                   thickness: 0.6,
                   indent: dividerIndent,
-                  color: Colors.white.withValues(alpha: 0.08),
+                  color: context.palette.divider,
                 ),
             ],
           ],
@@ -270,6 +199,7 @@ class GlassCircleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final button = Material(
       color: Colors.transparent,
       child: InkWell(
@@ -283,17 +213,10 @@ class GlassCircleButton extends StatelessWidget {
           height: size,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Colors.white.withValues(alpha: 0.14),
-                Colors.white.withValues(alpha: 0.05),
-              ],
-            ),
+            color: c.surfaceMuted.withValues(alpha: 0.92),
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.16),
-              width: 0.8,
+              color: c.border,
+              width: 0.9,
             ),
           ),
           child: Center(child: icon),
@@ -334,16 +257,17 @@ class LiquidGlassAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final canPop = Navigator.of(context).canPop();
     final effectiveLeading = leading ??
         (canPop
             ? Center(
                 child: GlassCircleButton(
                   tooltip: 'Back',
-                  icon: const Icon(
+                  icon: Icon(
                     CupertinoIcons.chevron_left,
                     size: 18,
-                    color: AppColors.textPrimary,
+                    color: c.textPrimary,
                   ),
                   onPressed: () => Navigator.of(context).maybePop(),
                 ),
@@ -352,20 +276,13 @@ class LiquidGlassAppBar extends StatelessWidget implements PreferredSizeWidget {
 
     return ClipRect(
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                const Color(0xFF0D1426).withValues(alpha: 0.84),
-                const Color(0xFF090E1B).withValues(alpha: 0.72),
-              ],
-            ),
+            color: c.surface.withValues(alpha: c.isDark ? 0.88 : 0.92),
             border: Border(
               bottom: BorderSide(
-                color: Colors.white.withValues(alpha: 0.09),
+                color: c.border,
                 width: 0.7,
               ),
             ),
@@ -377,11 +294,11 @@ class LiquidGlassAppBar extends StatelessWidget implements PreferredSizeWidget {
             surfaceTintColor: Colors.transparent,
             leading: effectiveLeading,
             title: title,
-            titleTextStyle: const TextStyle(
+            titleTextStyle: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
               letterSpacing: -0.35,
-              color: AppColors.textPrimary,
+              color: c.textPrimary,
             ),
             actions: actions,
             centerTitle: centerTitle,
@@ -424,9 +341,11 @@ class LiquidGlassDock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final extraBottom = (bottomInset - 6).clamp(0.0, double.infinity);
     final hasGlassTheme = GlassTheme.maybeOf(context) != null;
+    final activeColor = c.isDark ? Colors.white : AppColors.indigo;
 
     final bar = Padding(
       padding: EdgeInsets.only(bottom: extraBottom),
@@ -452,21 +371,21 @@ class LiquidGlassDock extends StatelessWidget {
         indicatorLens: defaultTargetPlatform == TargetPlatform.iOS
             ? IndicatorLensOptics.native
             : IndicatorLensOptics.disabled,
-        selectedIconColor: Colors.white,
-        selectedLabelColor: Colors.white,
-        unselectedIconColor: AppColors.textSecondary,
-        unselectedLabelColor: AppColors.textSecondary,
-        interactionGlowColor: AppColors.indigoLight,
-        glowBlurRadius: 24,
-        glowSpreadRadius: 4,
-        glowOpacity: 0.45,
+        selectedIconColor: activeColor,
+        selectedLabelColor: activeColor,
+        unselectedIconColor: c.textSecondary,
+        unselectedLabelColor: c.textSecondary,
+        interactionGlowColor: c.indigoAccent,
+        glowBlurRadius: 16,
+        glowSpreadRadius: 2,
+        glowOpacity: c.isDark ? 0.30 : 0.16,
         tabs: [
           for (final item in items)
             GlassTab(
               icon: Icon(item.icon),
               activeIcon: Icon(item.selectedIcon),
               label: item.label,
-              glowColor: AppColors.indigoLight,
+              glowColor: c.indigoAccent,
             ),
         ],
       ),
@@ -474,7 +393,7 @@ class LiquidGlassDock extends StatelessWidget {
 
     if (hasGlassTheme) return bar;
     return GlassTheme(
-      data: const GlassThemeData.ios27(brightness: Brightness.dark),
+      data: GlassThemeData.ios27(brightness: c.brightness),
       child: bar,
     );
   }

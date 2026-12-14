@@ -312,6 +312,7 @@ class _MoviesScreenState extends State<MoviesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final loggedIn = AppStateScope.of(context).isLoggedIn;
     final pad = MediaQuery.paddingOf(context);
     return RefreshIndicator.adaptive(
@@ -331,7 +332,7 @@ class _MoviesScreenState extends State<MoviesScreen> {
                 ),
                 Text(
                   '${_moviesPage.total} movies',
-                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 12, color: c.textSecondary),
                 ),
               ],
             ),
@@ -381,7 +382,7 @@ class _MoviesScreenState extends State<MoviesScreen> {
               Center(
                 child: Column(
                   children: [
-                    Text(_error!, style: const TextStyle(color: AppColors.roseLight)),
+                    Text(_error!, style: TextStyle(color: c.roseAccent)),
                     TextButton(onPressed: _loadMyMovies, child: const Text('Retry')),
                   ],
                 ),
@@ -390,14 +391,14 @@ class _MoviesScreenState extends State<MoviesScreen> {
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: c.surface,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(color: c.border),
                 ),
-                child: const Text(
+                child: Text(
                   'No watched movies yet. Pick one from Browse Movies below or Discover.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                  style: TextStyle(color: c.textSecondary, fontSize: 13),
                 ),
               )
             else ...[
@@ -470,8 +471,11 @@ class _MoviesScreenState extends State<MoviesScreen> {
             Center(
               child: Column(
                 children: [
-                  Text(_discoverError!, style: const TextStyle(color: AppColors.roseLight)),
-                  TextButton(onPressed: _loadDiscoverMovies, child: const Text('Retry')),
+                  Text(_discoverError!, style: TextStyle(color: c.roseAccent)),
+                  TextButton(
+                    onPressed: () => _loadDiscoverMovies(forceRefresh: true),
+                    child: const Text('Retry'),
+                  ),
                 ],
               ),
             )
@@ -514,6 +518,7 @@ class _WatchedMovieCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final inWatchlist = item.watchlistId != null;
     return GlassCard(
       borderRadius: 18,
@@ -553,25 +558,25 @@ class _WatchedMovieCard extends StatelessWidget {
                     if (item.movie.year != null)
                       Text(
                         '${item.movie.year}',
-                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                        style: TextStyle(fontSize: 12, color: c.textSecondary),
                       ),
                     if (item.movie.runtime != null)
                       Text(
                         '${item.movie.runtime}m',
-                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                        style: TextStyle(fontSize: 12, color: c.textSecondary),
                       ),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: AppColors.emerald.withValues(alpha: 0.16),
+                        color: AppColors.emerald.withValues(alpha: c.isDark ? 0.16 : 0.12),
                         borderRadius: BorderRadius.circular(5),
                       ),
                       child: Text(
                         '${item.plays} ${item.plays == 1 ? 'play' : 'plays'}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.emeraldLight,
+                          color: c.emeraldAccent,
                         ),
                       ),
                     ),
@@ -579,11 +584,11 @@ class _WatchedMovieCard extends StatelessWidget {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.star, size: 13, color: AppColors.amberLight),
+                          Icon(Icons.star, size: 13, color: c.amberAccent),
                           const SizedBox(width: 2),
                           Text(
                             '${item.rating}/10',
-                            style: const TextStyle(fontSize: 11, color: AppColors.amberLight),
+                            style: TextStyle(fontSize: 11, color: c.amberAccent),
                           ),
                         ],
                       ),
@@ -612,7 +617,7 @@ class _WatchedMovieCard extends StatelessWidget {
                       icon: Icon(
                         inWatchlist ? Icons.bookmark : Icons.bookmark_border,
                         size: 18,
-                        color: inWatchlist ? AppColors.amberLight : AppColors.textSecondary,
+                        color: inWatchlist ? c.amberAccent : c.textSecondary,
                       ),
                     ),
                     const SizedBox(width: 4),
@@ -625,10 +630,10 @@ class _WatchedMovieCard extends StatelessWidget {
                         title: item.movie.title,
                       ),
                       tooltip: 'Add to Custom List',
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.playlist_add,
                         size: 18,
-                        color: AppColors.indigoLight,
+                        color: c.indigoAccent,
                       ),
                     ),
                   ],

@@ -104,6 +104,7 @@ class _StatsScreenState extends State<StatsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final app = AppStateScope.of(context);
     final stats = _stats;
     final yearly = _yearly;
@@ -149,7 +150,7 @@ class _StatsScreenState extends State<StatsScreen> {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(_error!, style: const TextStyle(color: AppColors.roseLight)),
+                              Text(_error!, style: TextStyle(color: c.roseAccent)),
                               const SizedBox(height: 10),
                               OutlinedButton(onPressed: _load, child: const Text('Retry')),
                             ],
@@ -181,20 +182,20 @@ class _StatsScreenState extends State<StatsScreen> {
                               childAspectRatio: 1.4,
                               children: [
                                 _statTile('Total Watch Time', '${hours}h ${mins}m',
-                                    Icons.schedule, AppColors.indigoLight),
+                                    Icons.schedule, c.indigoAccent),
                                 _statTile('Episodes Watched', '${stats?.episodesWatched ?? 0}',
-                                    Icons.tv, AppColors.cyanLight),
+                                    Icons.tv, c.cyanAccent),
                                 _statTile('Movies Watched', '${stats?.moviesWatched ?? 0}',
-                                    Icons.movie_outlined, AppColors.emeraldLight),
+                                    Icons.movie_outlined, c.emeraldAccent),
                                 _statTile('Shows Completed', '${stats?.showsCompleted ?? 0}',
-                                    Icons.check_circle_outline, AppColors.amberLight),
+                                    Icons.check_circle_outline, c.amberAccent),
                                 _statTile('Shows Watching', '${stats?.showsWatching ?? 0}',
-                                    Icons.play_arrow, AppColors.indigoLight),
+                                    Icons.play_arrow, c.indigoAccent),
                                 _statTile(
                                     'Ratings · Watchlist',
                                     '${stats?.ratingsCount ?? 0} · ${stats?.watchlistCount ?? 0}',
                                     Icons.star_outline,
-                                    AppColors.amberLight),
+                                    c.amberAccent),
                               ],
                             ),
 
@@ -236,7 +237,7 @@ class _StatsScreenState extends State<StatsScreen> {
                               title: 'Top Genres',
                               subtitle: 'Most watched genres by plays & hours',
                               buckets: genreData,
-                              barColor: AppColors.indigoLight,
+                              barColor: c.indigoAccent,
                             ),
 
                             const SizedBox(height: 14),
@@ -244,7 +245,7 @@ class _StatsScreenState extends State<StatsScreen> {
                               title: 'Release Decades',
                               subtitle: 'Distribution by release decade',
                               buckets: decadeData,
-                              barColor: AppColors.emeraldLight,
+                              barColor: c.emeraldAccent,
                             ),
                           ],
                         ),
@@ -254,6 +255,7 @@ class _StatsScreenState extends State<StatsScreen> {
   }
 
   Widget _buildYearInReviewCard(List<int> years, YearlyStats? yearly) {
+    final c = context.palette;
     return GlassCard(
       padding: const EdgeInsets.all(16),
       borderRadius: 20,
@@ -262,7 +264,7 @@ class _StatsScreenState extends State<StatsScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.auto_awesome, size: 18, color: AppColors.amberLight),
+              Icon(Icons.auto_awesome, size: 18, color: c.amberAccent),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -332,10 +334,10 @@ class _StatsScreenState extends State<StatsScreen> {
               const SizedBox(height: 14),
               Text(
                 'Top Shows of ${yearly.year}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.indigoLight,
+                  color: c.indigoAccent,
                 ),
               ),
               const SizedBox(height: 8),
@@ -345,10 +347,10 @@ class _StatsScreenState extends State<StatsScreen> {
               const SizedBox(height: 14),
               Text(
                 'Top Movies of ${yearly.year}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.cyanLight,
+                  color: c.cyanAccent,
                 ),
               ),
               const SizedBox(height: 8),
@@ -361,6 +363,7 @@ class _StatsScreenState extends State<StatsScreen> {
   }
 
   Widget _buildTopMediaRow(List<YearInReviewTopItem> items, {required bool isMovie}) {
+    final c = context.palette;
     return SizedBox(
       height: 150,
       child: ListView.separated(
@@ -392,7 +395,7 @@ class _StatsScreenState extends State<StatsScreen> {
                   ),
                   Text(
                     '${item.plays}x · ${_formatHours(item.watchMinutes)}',
-                    style: const TextStyle(fontSize: 10, color: AppColors.textMuted),
+                    style: TextStyle(fontSize: 10, color: c.textMuted),
                   ),
                 ],
               ),
@@ -404,6 +407,7 @@ class _StatsScreenState extends State<StatsScreen> {
   }
 
   Widget _buildMonthlyChart(List<MonthlyWatchStat> months) {
+    final c = context.palette;
     final maxMins = months.fold<int>(1, (acc, m) => m.watchMinutes > acc ? m.watchMinutes : acc);
     return GlassCard(
       padding: const EdgeInsets.all(14),
@@ -417,14 +421,14 @@ class _StatsScreenState extends State<StatsScreen> {
           ),
           Text(
             _yearScope ? 'Hours logged across $_selectedYear' : 'Rolling 12-month history',
-            style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 11, color: c.textSecondary),
           ),
           const SizedBox(height: 14),
           if (months.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 20),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
               child: Center(
-                child: Text('No watch activity yet.', style: TextStyle(color: AppColors.textSecondary)),
+                child: Text('No watch activity yet.', style: TextStyle(color: c.textSecondary)),
               ),
             )
           else
@@ -444,7 +448,7 @@ class _StatsScreenState extends State<StatsScreen> {
                               Text(
                                 _formatHours(m.watchMinutes),
                                 maxLines: 1,
-                                style: const TextStyle(fontSize: 8, color: AppColors.textMuted),
+                                style: TextStyle(fontSize: 8, color: c.textMuted),
                               ),
                             const SizedBox(height: 3),
                             Expanded(
@@ -460,13 +464,13 @@ class _StatsScreenState extends State<StatsScreen> {
                                       borderRadius: const BorderRadius.vertical(
                                           top: Radius.circular(4)),
                                       gradient: m.watchMinutes > 0
-                                          ? const LinearGradient(
+                                          ? LinearGradient(
                                               begin: Alignment.bottomCenter,
                                               end: Alignment.topCenter,
-                                              colors: [AppColors.indigo, AppColors.cyanLight],
+                                              colors: [AppColors.indigo, c.cyanAccent],
                                             )
                                           : null,
-                                      color: m.watchMinutes > 0 ? null : AppColors.surfaceMuted,
+                                      color: m.watchMinutes > 0 ? null : c.surfaceMuted,
                                     ),
                                   ),
                                 ),
@@ -475,7 +479,7 @@ class _StatsScreenState extends State<StatsScreen> {
                             const SizedBox(height: 4),
                             Text(
                               m.label.isNotEmpty ? m.label.substring(0, 1) : '',
-                              style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
+                              style: TextStyle(fontSize: 10, color: c.textSecondary),
                             ),
                           ],
                         ),
@@ -495,6 +499,7 @@ class _StatsScreenState extends State<StatsScreen> {
     required List<NamedStatBucket> buckets,
     required Color barColor,
   }) {
+    final c = context.palette;
     final maxCount = buckets.fold<int>(1, (acc, b) => b.count > acc ? b.count : acc);
     return GlassCard(
       padding: const EdgeInsets.all(14),
@@ -503,14 +508,14 @@ class _StatsScreenState extends State<StatsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-          Text(subtitle, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+          Text(subtitle, style: TextStyle(fontSize: 11, color: c.textSecondary)),
           const SizedBox(height: 12),
           if (buckets.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text(
                 'No data recorded for this period yet.',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 12, color: c.textSecondary),
               ),
             )
           else
@@ -526,7 +531,7 @@ class _StatsScreenState extends State<StatsScreen> {
                         Text(b.name, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                         Text(
                           '${b.count} plays · ${_formatHours(b.watchMinutes)}',
-                          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                          style: TextStyle(fontSize: 11, color: c.textSecondary),
                         ),
                       ],
                     ),
@@ -536,7 +541,7 @@ class _StatsScreenState extends State<StatsScreen> {
                       child: LinearProgressIndicator(
                         value: (b.count / maxCount).clamp(0.05, 1.0),
                         minHeight: 7,
-                        backgroundColor: AppColors.surfaceMuted,
+                        backgroundColor: c.surfaceMuted,
                         color: barColor,
                       ),
                     ),
@@ -549,18 +554,19 @@ class _StatsScreenState extends State<StatsScreen> {
   }
 
   Widget _miniMetric(String label, String value, String sub) {
+    final c = context.palette;
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: AppColors.surfaceMuted.withValues(alpha: 0.7),
+        color: c.surfaceMuted.withValues(alpha: 0.7),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: c.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(label, style: const TextStyle(fontSize: 10, color: AppColors.textSecondary)),
+          Text(label, style: TextStyle(fontSize: 10, color: c.textSecondary)),
           const SizedBox(height: 2),
           Text(
             value,
@@ -572,7 +578,7 @@ class _StatsScreenState extends State<StatsScreen> {
             sub,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 10, color: AppColors.textMuted),
+            style: TextStyle(fontSize: 10, color: c.textMuted),
           ),
         ],
       ),
@@ -580,12 +586,13 @@ class _StatsScreenState extends State<StatsScreen> {
   }
 
   Widget _statTile(String label, String value, IconData icon, Color color) {
+    final c = context.palette;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: c.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: c.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -596,7 +603,7 @@ class _StatsScreenState extends State<StatsScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-              Text(label, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+              Text(label, style: TextStyle(fontSize: 11, color: c.textSecondary)),
             ],
           ),
         ],

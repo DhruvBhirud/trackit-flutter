@@ -364,6 +364,7 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final app = AppStateScope.of(context);
     final pendingReqCount = app.pendingRequestsCount;
     final unreadCount = app.unreadCount;
@@ -373,9 +374,9 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
         title: const Text('Community'),
         bottom: TabBar(
           controller: _tabController,
-          indicatorColor: AppColors.indigoLight,
-          labelColor: AppColors.textPrimary,
-          unselectedLabelColor: AppColors.textSecondary,
+          indicatorColor: c.indigoAccent,
+          labelColor: c.textPrimary,
+          unselectedLabelColor: c.textSecondary,
           tabs: [
             const Tab(text: 'Activity'),
             Tab(text: pendingReqCount > 0 ? 'People ($pendingReqCount)' : 'People'),
@@ -416,12 +417,12 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
                       padding: const EdgeInsets.all(24),
                       children: [
                         const SizedBox(height: 40),
-                        const Icon(Icons.people_outline, size: 42, color: AppColors.textMuted),
+                        Icon(Icons.people_outline, size: 42, color: context.palette.textMuted),
                         const SizedBox(height: 10),
-                        const Text(
+                        Text(
                           'No activity yet. Follow people in the People tab to see what they watch.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: AppColors.textSecondary),
+                          style: TextStyle(color: context.palette.textSecondary),
                         ),
                         const SizedBox(height: 14),
                         Center(
@@ -560,12 +561,12 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
           else if (_peopleError != null)
             _CenterError(message: _peopleError!, onRetry: _loadPeople)
           else if (_peoplePage.items.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 28),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 28),
               child: Center(
                 child: Text(
                   'No users found in this view.',
-                  style: TextStyle(color: AppColors.textSecondary),
+                  style: TextStyle(color: context.palette.textSecondary),
                 ),
               ),
             )
@@ -628,7 +629,7 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
                         Expanded(
                           child: Text(
                             '${app.unreadCount} unread · ${app.pendingRequestsCount} requests',
-                            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                            style: TextStyle(fontSize: 12, color: context.palette.textSecondary),
                           ),
                         ),
                         IconButton(
@@ -656,12 +657,12 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
                     ),
                     const SizedBox(height: 8),
                     if ((_notificationsPage?.items ?? const []).isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 36),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 36),
                         child: Center(
                           child: Text(
                             'No notifications yet.',
-                            style: TextStyle(color: AppColors.textSecondary),
+                            style: TextStyle(color: context.palette.textSecondary),
                           ),
                         ),
                       )
@@ -721,6 +722,7 @@ class _FeedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final actorName =
         item.user.displayName.isNotEmpty ? item.user.displayName : item.user.username;
     final posterPath = item.movie?.posterPath ?? item.show?.posterPath ?? '';
@@ -744,9 +746,9 @@ class _FeedCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: c.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: c.border),
       ),
       child: Row(
         children: [
@@ -763,10 +765,10 @@ class _FeedCard extends StatelessWidget {
                   onTap: onOpenUser,
                   child: Text(
                     '$actorName (@${item.user.username})',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.indigoLight,
+                      color: c.indigoAccent,
                     ),
                   ),
                 ),
@@ -775,9 +777,9 @@ class _FeedCard extends StatelessWidget {
                   onTap: onOpenMedia,
                   child: RichText(
                     text: TextSpan(
-                      style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
+                      style: TextStyle(fontSize: 13, color: c.textPrimary),
                       children: [
-                        TextSpan(text: '$verb ', style: const TextStyle(color: AppColors.textSecondary)),
+                        TextSpan(text: '$verb ', style: TextStyle(color: c.textSecondary)),
                         TextSpan(text: title, style: const TextStyle(fontWeight: FontWeight.w600)),
                       ],
                     ),
@@ -789,13 +791,13 @@ class _FeedCard extends StatelessWidget {
                     item.episode!.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                    style: TextStyle(fontSize: 11, color: c.textSecondary),
                   ),
                 ],
                 const SizedBox(height: 4),
                 Text(
                   AppConfig.formatRelativeTime(item.timestamp),
-                  style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                  style: TextStyle(fontSize: 11, color: c.textMuted),
                 ),
               ],
             ),
@@ -827,6 +829,7 @@ class _NotificationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final isEpisode = notification.type == 'episode_aired';
     final isMovie = notification.type == 'movie_released';
     if (isEpisode || isMovie) {
@@ -849,12 +852,12 @@ class _NotificationCard extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: notification.isRead
-                ? AppColors.surface
+                ? c.surface
                 : AppColors.indigo.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: notification.isRead
-                  ? AppColors.border
+                  ? c.border
                   : AppColors.indigo.withValues(alpha: 0.45),
             ),
           ),
@@ -886,7 +889,7 @@ class _NotificationCard extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 9,
                               fontWeight: FontWeight.w700,
-                              color: isEpisode ? AppColors.indigoLight : AppColors.cyanLight,
+                              color: isEpisode ? c.indigoAccent : c.cyanAccent,
                             ),
                           ),
                         ),
@@ -894,7 +897,7 @@ class _NotificationCard extends StatelessWidget {
                           const SizedBox(width: 6),
                           Text(
                             notification.releaseDate!,
-                            style: const TextStyle(fontSize: 10, color: AppColors.textMuted),
+                            style: TextStyle(fontSize: 10, color: c.textMuted),
                           ),
                         ],
                       ],
@@ -910,7 +913,7 @@ class _NotificationCard extends StatelessWidget {
                       subline,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                      style: TextStyle(fontSize: 12, color: c.textSecondary),
                     ),
                   ],
                 ),
@@ -918,7 +921,7 @@ class _NotificationCard extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 AppConfig.formatRelativeTime(notification.createdAt),
-                style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                style: TextStyle(fontSize: 11, color: c.textMuted),
               ),
             ],
           ),
@@ -951,12 +954,12 @@ class _NotificationCard extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: notification.isRead
-            ? AppColors.surface
+            ? c.surface
             : AppColors.indigo.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: notification.isRead
-              ? AppColors.border
+              ? c.border
               : AppColors.indigo.withValues(alpha: 0.45),
         ),
       ),
@@ -976,7 +979,7 @@ class _NotificationCard extends StatelessWidget {
               ),
               Text(
                 AppConfig.formatRelativeTime(notification.createdAt),
-                style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                style: TextStyle(fontSize: 11, color: c.textMuted),
               ),
             ],
           ),
@@ -1034,18 +1037,19 @@ class _SignInPrompt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.lock_outline, size: 42, color: AppColors.textMuted),
+            Icon(Icons.lock_outline, size: 42, color: c.textMuted),
             const SizedBox(height: 10),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: c.textSecondary),
             ),
             const SizedBox(height: 14),
             FilledButton(onPressed: onSignIn, child: const Text('Sign In')),
@@ -1064,13 +1068,14 @@ class _CenterError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(message, style: const TextStyle(color: AppColors.roseLight)),
+            Text(message, style: TextStyle(color: c.roseAccent)),
             const SizedBox(height: 8),
             ElevatedButton(onPressed: onRetry, child: const Text('Retry')),
           ],

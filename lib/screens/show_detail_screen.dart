@@ -264,7 +264,7 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                   height: 4,
                   margin: const EdgeInsets.only(bottom: 14),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.28),
+                    color: ctx.palette.borderStrong,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -276,12 +276,12 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
               const SizedBox(height: 6),
               Text(
                 '"${ep.name}" has earlier unwatched episodes. Choose what to mark:',
-                style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 13, color: ctx.palette.textSecondary),
               ),
               const SizedBox(height: 16),
               OutlinedButton.icon(
                 onPressed: () => Navigator.of(ctx).pop('single'),
-                icon: const Icon(Icons.check, size: 16, color: AppColors.emeraldLight),
+                icon: Icon(Icons.check, size: 16, color: ctx.palette.emeraldAccent),
                 label: Text('Only S${ep.seasonNumber}E${ep.episodeNumber}'),
                 style: OutlinedButton.styleFrom(
                     alignment: Alignment.centerLeft, padding: const EdgeInsets.all(14)),
@@ -290,7 +290,7 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
               if (priorInSeason > 0) ...[
                 OutlinedButton.icon(
                   onPressed: () => Navigator.of(ctx).pop('season'),
-                  icon: const Icon(Icons.playlist_add_check, size: 18, color: AppColors.indigoLight),
+                  icon: Icon(Icons.playlist_add_check, size: 18, color: ctx.palette.indigoAccent),
                   label: Text(
                     'Mark previous in Season ${ep.seasonNumber} too (+$priorInSeason eps)',
                   ),
@@ -457,6 +457,7 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
   }
 
   Widget _buildBody(AppState app, ShowDetail show) {
+    final c = context.palette;
     Season? currentSeason;
     for (final s in show.seasons) {
       if (s.tmdbSeasonNumber == _activeSeasonNum) {
@@ -532,12 +533,12 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                           const SizedBox(height: 6),
                           Text(
                             'TMDB: ${show.tmdbId}${show.imdbId != null ? ' · ${show.imdbId}' : ''}',
-                            style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                            style: TextStyle(fontSize: 11, color: c.textMuted),
                           ),
                           if (show.runtime != null)
                             Text(
                               'Runtime ~${show.runtime}m',
-                              style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                              style: TextStyle(fontSize: 11, color: c.textSecondary),
                             ),
                         ],
                       ),
@@ -548,19 +549,19 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                   const SizedBox(height: 12),
                   Text(
                     show.overview,
-                    style: const TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.5),
+                    style: TextStyle(fontSize: 13, color: c.textSecondary, height: 1.5),
                   ),
                 ],
                 if (_error != null) ...[
                   const SizedBox(height: 10),
-                  Text(_error!, style: const TextStyle(fontSize: 12, color: AppColors.roseLight)),
+                  Text(_error!, style: TextStyle(fontSize: 12, color: c.roseAccent)),
                 ],
                 if (app.user != null) ...[
                   const Divider(height: 24),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Overall Progress', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                      Text('Overall Progress', style: TextStyle(fontSize: 12, color: c.textSecondary)),
                       Text(
                         '${_progress?.episodesWatched ?? 0} / ${_progress?.airedEpisodes ?? 0} aired (${(_progress?.progressPercent ?? 0).round()}%)',
                         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
@@ -573,7 +574,7 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                     child: LinearProgressIndicator(
                       value: ((_progress?.progressPercent ?? 0) / 100).clamp(0.0, 1.0),
                       minHeight: 8,
-                      backgroundColor: AppColors.surfaceHighlight,
+                      backgroundColor: c.surfaceHighlight,
                       color: AppColors.indigo,
                     ),
                   ),
@@ -587,7 +588,7 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                         icon: Icon(
                           _progress?.watchlistId != null ? Icons.bookmark : Icons.bookmark_border,
                           size: 16,
-                          color: AppColors.cyanLight,
+                          color: c.cyanAccent,
                         ),
                         label: Text(
                           _progress?.watchlistId != null
@@ -605,10 +606,10 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                                   tmdbId: show.tmdbId,
                                   title: show.name,
                                 ),
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.playlist_add,
                           size: 16,
-                          color: AppColors.indigoLight,
+                          color: c.indigoAccent,
                         ),
                         label: const Text('Add to List'),
                       ),
@@ -620,8 +621,8 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                               : Icons.visibility_off_outlined,
                           size: 16,
                           color: (_progress?.hidden ?? false)
-                              ? AppColors.amberLight
-                              : AppColors.textSecondary,
+                              ? c.amberAccent
+                              : c.textSecondary,
                         ),
                         label: Text(
                           (_progress?.hidden ?? false)
@@ -632,7 +633,7 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                       if (_watchedIds.isNotEmpty)
                         OutlinedButton.icon(
                           onPressed: _bulkBusy ? null : () => _confirmUnwatchShow(show),
-                          icon: const Icon(Icons.delete_outline, size: 16, color: AppColors.roseLight),
+                          icon: Icon(Icons.delete_outline, size: 16, color: c.roseAccent),
                           label: const Text('Unwatch All Seasons'),
                         ),
                     ],
@@ -732,7 +733,7 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                 if (seasonAnyWatched)
                   OutlinedButton.icon(
                     onPressed: _bulkBusy ? null : () => _confirmUnwatchSeason(currentSeason!),
-                    icon: const Icon(Icons.delete_outline, size: 15, color: AppColors.roseLight),
+                    icon: Icon(Icons.delete_outline, size: 15, color: c.roseAccent),
                     label: const Text('Unwatch Season'),
                   ),
               ],
@@ -743,9 +744,9 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
           if (currentSeason != null) ...[
             Container(
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: c.surface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.border),
+                border: Border.all(color: c.border),
               ),
               child: Column(
                 children: [
@@ -769,6 +770,7 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
   }
 
   Widget _buildEpisodeTile(AppState app, Episode ep) {
+    final c = context.palette;
     final plays = _episodePlays(ep.id);
     final watched = plays > 0;
     final epBusy = _bulkBusy || _busyEpisodes.has(ep.id);
@@ -786,9 +788,9 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                     children: [
                       TextSpan(
                         text: 'E${ep.episodeNumber.toString().padLeft(2, '0')}  ',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w800,
-                          color: AppColors.indigoLight,
+                          color: c.indigoAccent,
                         ),
                       ),
                       TextSpan(
@@ -803,15 +805,15 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: AppColors.emerald.withValues(alpha: 0.16),
+                    color: AppColors.emerald.withValues(alpha: c.isDark ? 0.16 : 0.12),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
                     '${plays}x watched',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.emeraldLight,
+                      color: c.emeraldAccent,
                     ),
                   ),
                 ),
@@ -822,7 +824,7 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
             '${ep.airDate ?? 'TBA'}${ep.runtime != null ? ' · ${ep.runtime}m' : ''}${ep.overview.isNotEmpty ? ' — ${ep.overview}' : ''}',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 12, color: c.textSecondary),
           ),
           if (app.user != null) ...[
             const SizedBox(height: 8),
@@ -836,7 +838,8 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                         icon: const Icon(Icons.replay, size: 14),
                         label: const Text('+ Log Rewatch', style: TextStyle(fontSize: 11)),
                         style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.surfaceHighlight,
+                          backgroundColor: c.surfaceHighlight,
+                          foregroundColor: c.textPrimary,
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -848,7 +851,7 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          foregroundColor: AppColors.roseLight,
+                          foregroundColor: c.roseAccent,
                         ),
                         child: const Text('Unwatch', style: TextStyle(fontSize: 11)),
                       ),
@@ -860,6 +863,7 @@ class _ShowDetailScreenState extends State<ShowDetailScreen> {
                         label: const Text('Watch', style: TextStyle(fontSize: 11)),
                         style: FilledButton.styleFrom(
                           backgroundColor: AppColors.indigo,
+                          foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,

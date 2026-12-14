@@ -25,10 +25,11 @@ Future<void> showAddToListSheet(
     return;
   }
 
+  final c = context.palette;
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppColors.surface,
+    backgroundColor: c.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
     ),
@@ -210,6 +211,7 @@ class _AddToListSheetBodyState extends State<_AddToListSheetBody> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     final bottomPad = MediaQuery.paddingOf(context).bottom;
     return Padding(
@@ -223,7 +225,7 @@ class _AddToListSheetBodyState extends State<_AddToListSheetBody> {
               width: 36,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.borderStrong,
+                color: c.borderStrong,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -243,7 +245,7 @@ class _AddToListSheetBodyState extends State<_AddToListSheetBody> {
                       widget.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                      style: TextStyle(fontSize: 12, color: c.textSecondary),
                     ),
                   ],
                 ),
@@ -262,7 +264,7 @@ class _AddToListSheetBodyState extends State<_AddToListSheetBody> {
             const SizedBox(height: 8),
             Text(
               _error!,
-              style: const TextStyle(fontSize: 12, color: AppColors.roseLight),
+              style: TextStyle(fontSize: 12, color: c.roseAccent),
             ),
           ],
           const SizedBox(height: 10),
@@ -276,11 +278,11 @@ class _AddToListSheetBodyState extends State<_AddToListSheetBody> {
                     ),
                   )
                 : _lists.isEmpty
-                    ? const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 16),
+                    ? Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
                         child: Text(
                           'No custom lists yet. Create your first one below!',
-                          style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                          style: TextStyle(fontSize: 13, color: c.textSecondary),
                         ),
                       )
                     : ListView.separated(
@@ -298,12 +300,12 @@ class _AddToListSheetBodyState extends State<_AddToListSheetBody> {
                               decoration: BoxDecoration(
                                 color: list.containsItem
                                     ? AppColors.indigo.withValues(alpha: 0.16)
-                                    : AppColors.surfaceMuted,
+                                    : c.surfaceMuted,
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
                                   color: list.containsItem
                                       ? AppColors.indigo.withValues(alpha: 0.6)
-                                      : AppColors.border,
+                                      : c.border,
                                 ),
                               ),
                               child: Row(
@@ -312,8 +314,8 @@ class _AddToListSheetBodyState extends State<_AddToListSheetBody> {
                                     list.isPublic ? Icons.public : Icons.lock_outline,
                                     size: 16,
                                     color: list.isPublic
-                                        ? AppColors.emeraldLight
-                                        : AppColors.amberLight,
+                                        ? c.emeraldAccent
+                                        : c.amberAccent,
                                   ),
                                   const SizedBox(width: 10),
                                   Expanded(
@@ -331,9 +333,9 @@ class _AddToListSheetBodyState extends State<_AddToListSheetBody> {
                                         ),
                                         Text(
                                           '${list.itemsCount} ${list.itemsCount == 1 ? 'item' : 'items'}',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 11,
-                                            color: AppColors.textSecondary,
+                                            color: c.textSecondary,
                                           ),
                                         ),
                                       ],
@@ -350,8 +352,8 @@ class _AddToListSheetBodyState extends State<_AddToListSheetBody> {
                                               ? Icons.check_circle
                                               : Icons.add_circle_outline,
                                           color: list.containsItem
-                                              ? AppColors.indigoLight
-                                              : AppColors.textMuted,
+                                              ? c.indigoAccent
+                                              : c.textMuted,
                                         ),
                                 ],
                               ),
@@ -388,9 +390,9 @@ class _AddToListSheetBodyState extends State<_AddToListSheetBody> {
                 onChanged: (v) => setState(() => _newPublic = v ?? true),
                 visualDensity: VisualDensity.compact,
               ),
-              const Text(
+              Text(
                 'Public list (visible on profile)',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 12, color: c.textSecondary),
               ),
             ],
           ),

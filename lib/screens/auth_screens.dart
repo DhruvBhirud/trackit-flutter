@@ -89,9 +89,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Access your shows, watchlist, community feed, and custom TMDB key.',
-                  style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 13, color: context.palette.textSecondary),
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 14),
@@ -102,7 +102,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: AppColors.rose.withValues(alpha: 0.45)),
                     ),
-                    child: Text(_error!, style: const TextStyle(fontSize: 13, color: AppColors.roseLight)),
+                    child: Text(_error!, style: TextStyle(fontSize: 13, color: context.palette.roseAccent)),
                   ),
                 ],
                 const SizedBox(height: 18),
@@ -154,12 +154,12 @@ class _LoginScreenState extends State<LoginScreen> {
                     final app = AppStateScope.of(ctx);
                     return TextButton.icon(
                       onPressed: () => showServerUrlDialog(ctx, app),
-                      icon: const Icon(Icons.dns_outlined, size: 15, color: AppColors.textMuted),
+                      icon: Icon(Icons.dns_outlined, size: 15, color: ctx.palette.textMuted),
                       label: Text(
                         'Server: ${app.apiBaseUrl}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                        style: TextStyle(fontSize: 12, color: ctx.palette.textMuted),
                       ),
                     );
                   },
@@ -282,9 +282,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Start tracking episodes, movies, and ratings.',
-                  style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 13, color: context.palette.textSecondary),
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 14),
@@ -295,7 +295,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: AppColors.rose.withValues(alpha: 0.45)),
                     ),
-                    child: Text(_error!, style: const TextStyle(fontSize: 13, color: AppColors.roseLight)),
+                    child: Text(_error!, style: TextStyle(fontSize: 13, color: context.palette.roseAccent)),
                   ),
                 ],
                 const SizedBox(height: 16),
@@ -346,12 +346,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     final app = AppStateScope.of(ctx);
                     return TextButton.icon(
                       onPressed: () => showServerUrlDialog(ctx, app),
-                      icon: const Icon(Icons.dns_outlined, size: 15, color: AppColors.textMuted),
+                      icon: Icon(Icons.dns_outlined, size: 15, color: ctx.palette.textMuted),
                       label: Text(
                         'Server: ${app.apiBaseUrl}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                        style: TextStyle(fontSize: 12, color: ctx.palette.textMuted),
                       ),
                     );
                   },

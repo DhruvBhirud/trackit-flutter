@@ -194,6 +194,7 @@ class _BackupSettingsScreenState extends State<BackupSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final app = AppStateScope.of(context);
+    final c = context.palette;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Backup & Restore')),
@@ -204,9 +205,9 @@ class _BackupSettingsScreenState extends State<BackupSettingsScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
+                    Text(
                       'Sign in to export or import backups.',
-                      style: TextStyle(color: AppColors.textSecondary),
+                      style: TextStyle(color: c.textSecondary),
                     ),
                     const SizedBox(height: 12),
                     FilledButton(
@@ -237,9 +238,9 @@ class _BackupSettingsScreenState extends State<BackupSettingsScreen> {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: c.surface,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.border),
+                      border: Border.all(color: c.border),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -249,9 +250,9 @@ class _BackupSettingsScreenState extends State<BackupSettingsScreen> {
                           style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 4),
-                        const Text(
+                        Text(
                           'Pick seen_episode.csv, seen_movie.csv, watchlist CSVs, or your TV Time GDPR zip.',
-                          style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                          style: TextStyle(fontSize: 12, color: c.textSecondary),
                         ),
                         const SizedBox(height: 8),
                         SwitchListTile(
@@ -297,13 +298,13 @@ class _BackupSettingsScreenState extends State<BackupSettingsScreen> {
                   if (_loadingJobs)
                     const ShimmerListSkeleton(itemCount: 3, padding: EdgeInsets.zero)
                   else if (_error != null)
-                    Text(_error!, style: const TextStyle(color: AppColors.roseLight))
+                    Text(_error!, style: TextStyle(color: c.roseAccent))
                   else if (_jobs.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 16),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
                       child: Text(
                         'No backup/import jobs yet.',
-                        style: TextStyle(color: AppColors.textSecondary),
+                        style: TextStyle(color: c.textSecondary),
                       ),
                     )
                   else
@@ -345,19 +346,20 @@ class _ActionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: c.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: c.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
-          Text(subtitle, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+          Text(subtitle, style: TextStyle(fontSize: 12, color: c.textSecondary)),
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: busy ? null : onPressed,
@@ -383,20 +385,21 @@ class _BackupJobCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final pct = (job.percent.clamp(0, 100)) / 100.0;
     final Color statusColor = switch (job.status) {
-      'completed' => AppColors.emeraldLight,
-      'failed' => AppColors.roseLight,
-      _ => AppColors.amberLight,
+      'completed' => c.emeraldAccent,
+      'failed' => c.roseAccent,
+      _ => c.amberAccent,
     };
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: c.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: c.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -418,22 +421,22 @@ class _BackupJobCard extends StatelessWidget {
           LinearProgressIndicator(
             value: pct,
             minHeight: 5,
-            backgroundColor: AppColors.surfaceMuted,
+            backgroundColor: c.surfaceMuted,
             color: statusColor,
           ),
           const SizedBox(height: 8),
           Text(
             'Movies: ${job.importedMovies}/${job.totalMovies} · Episodes: ${job.importedEpisodes} · Shows: ${job.processedShows}/${job.totalShows} · Watchlist: ${job.watchlistedMovies + job.watchlistedShows}',
-            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 12, color: c.textSecondary),
           ),
           const SizedBox(height: 2),
           Text(
             'Started ${AppConfig.formatRelativeTime(job.createdAt)} · Skipped: ${job.skippedDuplicates}',
-            style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+            style: TextStyle(fontSize: 11, color: c.textMuted),
           ),
           if (job.error != null) ...[
             const SizedBox(height: 6),
-            Text(job.error!, style: const TextStyle(fontSize: 12, color: AppColors.roseLight)),
+            Text(job.error!, style: TextStyle(fontSize: 12, color: c.roseAccent)),
           ],
           if (job.notFoundCount > 0) ...[
             const SizedBox(height: 6),
@@ -446,7 +449,7 @@ class _BackupJobCard extends StatelessWidget {
               ),
               child: Text(
                 '${expandedNotFound ? 'Hide' : 'Show'} ${job.notFoundCount} unmatched titles',
-                style: const TextStyle(fontSize: 12, color: AppColors.amberLight),
+                style: TextStyle(fontSize: 12, color: c.amberAccent),
               ),
             ),
             if (expandedNotFound)
@@ -454,7 +457,7 @@ class _BackupJobCard extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
                   job.notFound.join(', '),
-                  style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 11, color: c.textSecondary),
                 ),
               ),
           ],

@@ -18,6 +18,7 @@ class PaginationBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     if (pages <= 1) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 12),
@@ -26,7 +27,7 @@ class PaginationBar extends StatelessWidget {
         children: [
           Text(
             'Page $page of $pages ($total)',
-            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 12, color: c.textSecondary),
           ),
           Row(
             children: [
@@ -36,7 +37,7 @@ class PaginationBar extends StatelessWidget {
                 label: const Text('Prev', style: TextStyle(fontSize: 12)),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  side: const BorderSide(color: AppColors.borderStrong),
+                  side: BorderSide(color: c.borderStrong),
                 ),
               ),
               const SizedBox(width: 8),
@@ -44,7 +45,7 @@ class PaginationBar extends StatelessWidget {
                 onPressed: page < pages ? () => onPageChanged(page + 1) : null,
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  side: const BorderSide(color: AppColors.borderStrong),
+                  side: BorderSide(color: c.borderStrong),
                 ),
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,

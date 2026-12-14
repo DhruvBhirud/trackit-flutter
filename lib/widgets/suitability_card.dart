@@ -75,21 +75,21 @@ class _ContentSuitabilityPanelState extends State<ContentSuitabilityPanel> {
     }
   }
 
-  ({Color accent, IconData icon}) _verdictStyle(String verdict) {
+  ({Color accent, IconData icon}) _verdictStyle(AppPalette c, String verdict) {
     switch (verdict) {
       case 'safe':
-        return (accent: AppColors.emeraldLight, icon: Icons.verified_user_outlined);
+        return (accent: c.emeraldAccent, icon: Icons.verified_user_outlined);
       case 'unsafe':
-        return (accent: AppColors.roseLight, icon: Icons.gpp_bad_outlined);
+        return (accent: c.roseAccent, icon: Icons.gpp_bad_outlined);
       case 'caution':
-        return (accent: AppColors.amberLight, icon: Icons.warning_amber_rounded);
+        return (accent: c.amberAccent, icon: Icons.warning_amber_rounded);
       default:
-        return (accent: AppColors.textSecondary, icon: Icons.shield_outlined);
+        return (accent: c.textSecondary, icon: Icons.shield_outlined);
     }
   }
 
-  Widget _buildResultBox(ContentSuitability data) {
-    final style = _verdictStyle(data.verdict);
+  Widget _buildResultBox(AppPalette c, ContentSuitability data) {
+    final style = _verdictStyle(c, data.verdict);
     return Container(
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.all(12),
@@ -119,7 +119,7 @@ class _ContentSuitabilityPanelState extends State<ContentSuitabilityPanel> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
-                    color: Colors.black26,
+                    color: c.surfaceMuted,
                     borderRadius: BorderRadius.circular(5),
                   ),
                   child: Text(
@@ -132,15 +132,15 @@ class _ContentSuitabilityPanelState extends State<ContentSuitabilityPanel> {
                   data.sources
                       .map((s) => s == 'dtdd' ? 'DoesTheDogDie' : 'TMDB')
                       .join(' + '),
-                  style: const TextStyle(fontSize: 10, color: AppColors.textMuted),
+                  style: TextStyle(fontSize: 10, color: c.textMuted),
                 ),
             ],
           ),
           const SizedBox(height: 8),
           if (data.warnings.isEmpty)
-            const Text(
+            Text(
               'No major nudity, gore, or trigger warnings flagged.',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 12, color: c.textSecondary),
             )
           else
             Wrap(
@@ -155,15 +155,15 @@ class _ContentSuitabilityPanelState extends State<ContentSuitabilityPanel> {
                               ? AppColors.rose
                               : w.severity == 'moderate'
                                   ? AppColors.amber
-                                  : AppColors.surfaceMuted)
-                          .withValues(alpha: 0.2),
+                                  : c.surfaceMuted)
+                          .withValues(alpha: 0.18),
                       borderRadius: BorderRadius.circular(7),
                       border: Border.all(
                         color: (w.severity == 'severe'
-                                ? AppColors.roseLight
+                                ? c.roseAccent
                                 : w.severity == 'moderate'
-                                    ? AppColors.amberLight
-                                    : AppColors.border)
+                                    ? c.amberAccent
+                                    : c.border)
                             .withValues(alpha: 0.4),
                       ),
                     ),
@@ -183,6 +183,7 @@ class _ContentSuitabilityPanelState extends State<ContentSuitabilityPanel> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     if (widget.compact) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -192,7 +193,7 @@ class _ContentSuitabilityPanelState extends State<ContentSuitabilityPanel> {
             icon: Icon(
               _revealed ? Icons.visibility_off_outlined : Icons.shield_outlined,
               size: 14,
-              color: _revealed ? AppColors.textSecondary : AppColors.amberLight,
+              color: _revealed ? c.textSecondary : c.amberAccent,
             ),
             label: Text(
               _loading ? 'Checking...' : (_revealed ? 'Hide Warnings' : 'Warnings'),
@@ -210,11 +211,11 @@ class _ContentSuitabilityPanelState extends State<ContentSuitabilityPanel> {
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
                   _error!,
-                  style: const TextStyle(fontSize: 11, color: AppColors.roseLight),
+                  style: TextStyle(fontSize: 11, color: c.roseAccent),
                 ),
               )
             else if (_data != null)
-              _buildResultBox(_data!),
+              _buildResultBox(c, _data!),
           ],
         ],
       );
@@ -228,7 +229,7 @@ class _ContentSuitabilityPanelState extends State<ContentSuitabilityPanel> {
         children: [
           Row(
             children: [
-              const Icon(Icons.shield_outlined, size: 18, color: AppColors.amberLight),
+              Icon(Icons.shield_outlined, size: 18, color: c.amberAccent),
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
@@ -241,7 +242,7 @@ class _ContentSuitabilityPanelState extends State<ContentSuitabilityPanel> {
                 icon: Icon(
                   _revealed ? Icons.visibility_off_outlined : Icons.visibility_outlined,
                   size: 15,
-                  color: _revealed ? AppColors.textSecondary : AppColors.amberLight,
+                  color: _revealed ? c.textSecondary : c.amberAccent,
                 ),
                 label: Text(
                   _loading ? 'Checking...' : (_revealed ? 'Hide' : 'Reveal'),
@@ -251,9 +252,9 @@ class _ContentSuitabilityPanelState extends State<ContentSuitabilityPanel> {
             ],
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Tap Reveal to check age rating and nudity/gore/trigger alerts on demand.',
-            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 12, color: c.textSecondary),
           ),
           if (_revealed) ...[
             if (_error != null)
@@ -261,11 +262,11 @@ class _ContentSuitabilityPanelState extends State<ContentSuitabilityPanel> {
                 padding: const EdgeInsets.only(top: 10),
                 child: Text(
                   _error!,
-                  style: const TextStyle(fontSize: 12, color: AppColors.roseLight),
+                  style: TextStyle(fontSize: 12, color: c.roseAccent),
                 ),
               )
             else if (_data != null)
-              _buildResultBox(_data!),
+              _buildResultBox(c, _data!),
           ],
         ],
       ),

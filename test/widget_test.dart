@@ -1345,4 +1345,63 @@ void main() {
       expect(postCount, 1);
     });
   });
+
+  group('Sober Theme & ThemeMode persistence', () {
+    test('AppState defaults to dark and persists light / dark / system', () async {
+      SharedPreferences.setMockInitialValues({});
+      final appState = AppState();
+      await appState.init();
+      expect(appState.themeMode, ThemeMode.dark);
+
+      await appState.setThemeMode(ThemeMode.light);
+      expect(appState.themeMode, ThemeMode.light);
+
+      final reloadedLight = AppState();
+      await reloadedLight.init();
+      expect(reloadedLight.themeMode, ThemeMode.light);
+
+      await reloadedLight.setThemeMode(ThemeMode.system);
+      expect(reloadedLight.themeMode, ThemeMode.system);
+
+      final reloadedSystem = AppState();
+      await reloadedSystem.init();
+      expect(reloadedSystem.themeMode, ThemeMode.system);
+    });
+
+    testWidgets('GlassCard uses flat sober surface without white gradient in dark & light', (
+      tester,
+    ) async {
+      for (final mode in [ThemeMode.dark, ThemeMode.light]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildLightTheme(),
+            darkTheme: buildAppTheme(),
+            themeMode: mode,
+            home: const Scaffold(
+              body: LiquidGlassBackground(
+                child: GlassCard(
+                  child: Text('Card Content'),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final containers = tester.widgetList<Container>(find.byType(Container));
+        final decorated = containers
+            .map((c) => c.decoration)
+            .whereType<BoxDecoration>()
+            .toList();
+        expect(decorated, isNotEmpty);
+        for (final box in decorated) {
+          expect(box.gradient, isNull);
+        }
+
+        final expectedSurface =
+            mode == ThemeMode.dark ? AppPalette.dark.surface : AppPalette.light.surface;
+        expect(decorated.any((box) => box.color == expectedSurface), isTrue);
+      }
+    });
+  });
 }

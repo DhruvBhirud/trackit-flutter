@@ -231,12 +231,12 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                                       const SizedBox(height: 6),
                                       Text(
                                         'TMDB: ${movie.tmdbId}${movie.imdbId != null ? ' · ${movie.imdbId}' : ''}',
-                                        style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                                        style: TextStyle(fontSize: 11, color: context.palette.textMuted),
                                       ),
                                       if (movie.releaseDate != null)
                                         Text(
                                           'Released: ${movie.releaseDate}',
-                                          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                                          style: TextStyle(fontSize: 11, color: context.palette.textSecondary),
                                         ),
                                     ],
                                   ),
@@ -247,16 +247,16 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                               const SizedBox(height: 14),
                               Text(
                                 movie.overview,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13,
-                                  color: AppColors.textSecondary,
+                                  color: context.palette.textSecondary,
                                   height: 1.5,
                                 ),
                               ),
                             ],
                             if (_error != null) ...[
                               const SizedBox(height: 12),
-                              Text(_error!, style: const TextStyle(fontSize: 12, color: AppColors.roseLight)),
+                              Text(_error!, style: TextStyle(fontSize: 12, color: context.palette.roseAccent)),
                             ],
                             if (app.user != null) ...[
                               const Divider(height: 24),
@@ -286,7 +286,7 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                                           ? Icons.bookmark
                                           : Icons.bookmark_border,
                                       size: 16,
-                                      color: AppColors.cyanLight,
+                                      color: context.palette.cyanAccent,
                                     ),
                                     label: Text(
                                       _status?.watchlistId != null
@@ -304,10 +304,10 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                                               tmdbId: movie.tmdbId,
                                               title: movie.title,
                                             ),
-                                    icon: const Icon(
+                                    icon: Icon(
                                       Icons.playlist_add,
                                       size: 16,
-                                      color: AppColors.indigoLight,
+                                      color: context.palette.indigoAccent,
                                     ),
                                     label: const Text('Add to List'),
                                   ),

@@ -25,6 +25,7 @@ class PosterImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final url = AppConfig.tmdbImageUrl(path, size: size);
     return Container(
       width: width,
@@ -33,9 +34,9 @@ class PosterImage extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.34),
-            blurRadius: 12,
-            offset: const Offset(0, 5),
+            color: Colors.black.withValues(alpha: c.isDark ? 0.34 : 0.10),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -44,19 +45,10 @@ class PosterImage extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    AppColors.surfaceHighlight,
-                    AppColors.surface,
-                  ],
-                ),
-              ),
+            ColoredBox(
+              color: c.surfaceMuted,
               child: url == null
-                  ? Icon(fallbackIcon, color: AppColors.textMuted, size: width * 0.36)
+                  ? Icon(fallbackIcon, color: c.textMuted, size: width * 0.36)
                   : CachedNetworkImage(
                       imageUrl: url,
                       fit: BoxFit.cover,
@@ -67,7 +59,7 @@ class PosterImage extends StatelessWidget {
                       ),
                       errorWidget: (_, _, _) => Icon(
                         fallbackIcon,
-                        color: AppColors.textMuted,
+                        color: c.textMuted,
                         size: width * 0.36,
                       ),
                     ),
@@ -77,7 +69,7 @@ class PosterImage extends StatelessWidget {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(radius),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.14),
+                    color: c.border,
                     width: 0.7,
                   ),
                 ),

@@ -138,40 +138,41 @@ class _WhereToWatchCardState extends State<WhereToWatchCard> {
       if ((_data?.buy ?? []).isNotEmpty) (label: 'Buy', items: _data!.buy),
     ];
 
+    final c = context.palette;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: c.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: c.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.play_circle_outline, color: AppColors.indigoLight, size: 20),
+              Icon(Icons.play_circle_outline, color: c.indigoAccent, size: 20),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    const Text(
                       'Where to Watch',
                       style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                     ),
                     Text(
                       'TMDB & JustWatch streaming availability',
-                      style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                      style: TextStyle(fontSize: 11, color: c.textSecondary),
                     ),
                   ],
                 ),
               ),
               DropdownButton<String>(
                 value: region,
-                dropdownColor: AppColors.surface,
+                dropdownColor: c.surface,
                 underline: const SizedBox.shrink(),
-                style: const TextStyle(fontSize: 12, color: AppColors.textPrimary),
+                style: TextStyle(fontSize: 12, color: c.textPrimary),
                 items: options
                     .map((c) => DropdownMenuItem(value: c, child: Text(_regionDisplay(c))))
                     .toList(),
@@ -191,9 +192,9 @@ class _WhereToWatchCardState extends State<WhereToWatchCard> {
               child: LinearProgressIndicator(minHeight: 3),
             )
           else if (_error)
-            const Text(
+            Text(
               'Streaming availability is currently unavailable.',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 12, color: c.textSecondary),
             )
           else if (buckets.isEmpty)
             Column(
@@ -201,7 +202,7 @@ class _WhereToWatchCardState extends State<WhereToWatchCard> {
               children: [
                 Text(
                   'No streaming, rent, or buy providers listed in ${_regionDisplay(region)}.',
-                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 12, color: c.textSecondary),
                 ),
                 if ((_data?.availableRegions ?? []).isNotEmpty) ...[
                   const SizedBox(height: 8),
@@ -210,9 +211,9 @@ class _WhereToWatchCardState extends State<WhereToWatchCard> {
                     runSpacing: 6,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      const Text(
+                      Text(
                         'Available in:',
-                        style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                        style: TextStyle(fontSize: 11, color: c.textMuted),
                       ),
                       ..._data!.availableRegions.take(6).map(
                             (code) => ActionChip(
@@ -241,11 +242,11 @@ class _WhereToWatchCardState extends State<WhereToWatchCard> {
                         children: [
                           Text(
                             bucket.label.toUpperCase(),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.8,
-                              color: AppColors.textSecondary,
+                              color: c.textSecondary,
                             ),
                           ),
                           const SizedBox(height: 6),
@@ -268,12 +269,12 @@ class _WhereToWatchCardState extends State<WhereToWatchCard> {
                                   decoration: BoxDecoration(
                                     color: isSubscribed
                                         ? AppColors.emerald.withValues(alpha: 0.14)
-                                        : AppColors.surfaceMuted,
+                                        : c.surfaceMuted,
                                     borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
                                       color: isSubscribed
                                           ? AppColors.emerald.withValues(alpha: 0.6)
-                                          : AppColors.borderStrong,
+                                          : c.borderStrong,
                                     ),
                                   ),
                                   child: Row(
@@ -307,22 +308,22 @@ class _WhereToWatchCardState extends State<WhereToWatchCard> {
                                             color: AppColors.emerald.withValues(alpha: 0.25),
                                             borderRadius: BorderRadius.circular(4),
                                           ),
-                                          child: const Text(
+                                          child: Text(
                                             'Plan',
                                             style: TextStyle(
                                               fontSize: 9,
                                               fontWeight: FontWeight.w700,
-                                              color: AppColors.emeraldLight,
+                                              color: c.emeraldAccent,
                                             ),
                                           ),
                                         ),
                                       ],
                                       if (href != null) ...[
                                         const SizedBox(width: 4),
-                                        const Icon(
+                                        Icon(
                                           Icons.open_in_new,
                                           size: 12,
-                                          color: AppColors.textSecondary,
+                                          color: c.textSecondary,
                                         ),
                                       ],
                                     ],

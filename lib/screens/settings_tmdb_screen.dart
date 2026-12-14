@@ -137,6 +137,7 @@ class _TmdbSettingsScreenState extends State<TmdbSettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     final app = AppStateScope.of(context);
     final user = app.user;
 
@@ -149,9 +150,9 @@ class _TmdbSettingsScreenState extends State<TmdbSettingsScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
+                    Text(
                       'Sign in to configure a personal TMDB API key.',
-                      style: TextStyle(color: AppColors.textSecondary),
+                      style: TextStyle(color: c.textSecondary),
                     ),
                     const SizedBox(height: 12),
                     FilledButton(
@@ -170,9 +171,9 @@ class _TmdbSettingsScreenState extends State<TmdbSettingsScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: c.surface,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(color: c.border),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -182,8 +183,8 @@ class _TmdbSettingsScreenState extends State<TmdbSettingsScreen> {
                           Icon(
                             user.hasCustomTmdbApiKey ? Icons.verified_user : Icons.cloud_done_outlined,
                             color: user.hasCustomTmdbApiKey
-                                ? AppColors.emeraldLight
-                                : AppColors.indigoLight,
+                                ? c.emeraldAccent
+                                : c.indigoAccent,
                           ),
                           const SizedBox(width: 8),
                           Text(
@@ -199,7 +200,7 @@ class _TmdbSettingsScreenState extends State<TmdbSettingsScreen> {
                         user.hasCustomTmdbApiKey
                             ? 'Stored key: ${user.tmdbApiKeyMasked ?? 'Configured'}. If your key is expired, rate-limited, or rejected by TMDB, requests automatically fall back to the server default key.'
                             : 'You are currently using the shared server TMDB key. Optionally store your own free v3 API Key or v4 Read Access Token below.',
-                        style: const TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.4),
+                        style: TextStyle(fontSize: 13, color: c.textSecondary, height: 1.4),
                       ),
                     ],
                   ),
@@ -208,9 +209,9 @@ class _TmdbSettingsScreenState extends State<TmdbSettingsScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: c.surface,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(color: c.border),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -250,8 +251,8 @@ class _TmdbSettingsScreenState extends State<TmdbSettingsScreen> {
                             style: TextStyle(
                               fontSize: 12,
                               color: _statusSuccess == true
-                                  ? AppColors.emeraldLight
-                                  : AppColors.roseLight,
+                                  ? c.emeraldAccent
+                                  : c.roseAccent,
                             ),
                           ),
                         ),
@@ -280,11 +281,11 @@ class _TmdbSettingsScreenState extends State<TmdbSettingsScreen> {
                           if (user.hasCustomTmdbApiKey)
                             OutlinedButton.icon(
                               onPressed: _removing ? null : _removeKey,
-                              icon: const Icon(Icons.delete_outline,
-                                  size: 16, color: AppColors.roseLight),
+                              icon: Icon(Icons.delete_outline,
+                                  size: 16, color: c.roseAccent),
                               label: Text(
                                 _removing ? 'Removing...' : 'Use Default',
-                                style: const TextStyle(color: AppColors.roseLight),
+                                style: TextStyle(color: c.roseAccent),
                               ),
                             ),
                         ],
