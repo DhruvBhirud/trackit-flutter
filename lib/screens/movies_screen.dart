@@ -235,6 +235,7 @@ class _MoviesScreenState extends State<MoviesScreen> {
   Future<void> _watchFromDiscover(SearchResult item) async {
     if (_watchingTmdbIds.has(item.tmdbId)) return;
     if (!_requireLogin()) return;
+    final wasWatched = item.isCompleted;
     setState(() => _watchingTmdbIds.add(item.tmdbId));
     try {
       final api = AppStateScope.of(context).api;
@@ -247,11 +248,11 @@ class _MoviesScreenState extends State<MoviesScreen> {
       if (!mounted) return;
       setState(() {
         _discoverMovies = _discoverMovies
-            .map((d) => d.tmdbId == item.tmdbId ? d.copyWith(localId: localId) : d)
+            .map((d) => d.tmdbId == item.tmdbId ? d.markWatchedLocally(localId!) : d)
             .toList();
       });
       await _loadMyMovies();
-      _showSnack('Marked "${item.title}" as watched');
+      _showSnack(wasWatched ? 'Logged rewatch for "${item.title}"' : 'Marked "${item.title}" as watched');
     } catch (e) {
       _showSnack(ApiException.readable(e), error: true);
     } finally {

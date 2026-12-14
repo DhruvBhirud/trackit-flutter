@@ -1404,4 +1404,126 @@ void main() {
       }
     });
   });
+
+  group('SearchResult watch status & completion bar', () {
+    test('SearchResult parses watch fields and markWatchedLocally increments movie plays', () {
+      final item = SearchResult.fromJson({
+        'media_type': 'movie',
+        'tmdb_id': 278,
+        'title': 'The Shawshank Redemption',
+        'year': 1994,
+        'overview': 'Classic film.',
+        'poster_path': '/p.jpg',
+        'local_id': 9,
+        'watched': true,
+        'plays': 1,
+        'progress_percent': 100.0,
+        'watch_status': 'completed',
+      });
+
+      expect(item.isCompleted, isTrue);
+      expect(item.plays, 1);
+
+      final rewatched = item.markWatchedLocally(9);
+      expect(rewatched.plays, 2);
+      expect(rewatched.watched, isTrue);
+      expect(rewatched.progressPercent, 100.0);
+    });
+
+    testWidgets('DiscoverCard shows Watched badge & Rewatch button for watched movie', (
+      tester,
+    ) async {
+      const watchedMovie = SearchResult(
+        mediaType: 'movie',
+        tmdbId: 278,
+        title: 'Inception',
+        year: 2010,
+        overview: 'Dream heist.',
+        posterPath: '',
+        localId: 5,
+        watched: true,
+        plays: 2,
+        progressPercent: 100.0,
+        watchStatus: 'completed',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(),
+          home: Scaffold(
+            body: DiscoverCard(
+              item: watchedMovie,
+              showTypeBadge: true,
+              onViewDetail: () {},
+              onMarkShortcut: () {},
+              onToggleWatchlist: () {},
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Watched · 2x'), findsOneWidget);
+      expect(find.text('Rewatch'), findsOneWidget);
+      expect(find.text('Mark Watched'), findsNothing);
+    });
+
+    testWidgets('DiscoverCard shows completion bar and status for started & completed shows', (
+      tester,
+    ) async {
+      const partialShow = SearchResult(
+        mediaType: 'tv',
+        tmdbId: 1399,
+        title: 'Game of Thrones',
+        year: 2011,
+        overview: 'Fantasy drama.',
+        posterPath: '',
+        localId: 11,
+        watched: false,
+        episodesWatched: 5,
+        airedEpisodes: 10,
+        progressPercent: 50.0,
+        watchStatus: 'watching',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(),
+          home: Scaffold(
+            body: DiscoverCard(
+              item: partialShow,
+              showTypeBadge: true,
+              onViewDetail: () {},
+              onMarkShortcut: () {},
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Watching · 50%'), findsOneWidget);
+      expect(find.text('5/10 eps'), findsOneWidget);
+      expect(find.text('50%'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(find.text('Complete All'), findsOneWidget);
+
+      final doneShow = partialShow.markWatchedLocally(11);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(),
+          home: Scaffold(
+            body: DiscoverCard(
+              item: doneShow,
+              showTypeBadge: true,
+              onViewDetail: () {},
+              onMarkShortcut: () {},
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Completed · 100%'), findsOneWidget);
+      expect(find.text('10/10 eps'), findsOneWidget);
+      expect(find.text('100%'), findsOneWidget);
+      expect(find.text('Rewatch'), findsOneWidget);
+    });
+  });
 }

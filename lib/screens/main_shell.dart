@@ -350,12 +350,15 @@ class _UniversalSearchSheetState extends State<_UniversalSearchSheet> {
   Future<void> _mark(SearchResult item) async {
     final k = _key(item);
     if (_markingKeys.has(k) || !_requireLogin()) return;
+    final isShowRewatch = item.mediaType == 'tv' && (_watchedKeys.contains(k) || item.isCompleted);
     if (item.mediaType == 'tv') {
       final ok = await showConfirmDialog(
         context,
-        title: 'Mark Entire Show Watched?',
-        description: 'Import "${item.title}" if needed and mark all aired episodes watched?',
-        confirmLabel: 'Mark All Watched',
+        title: isShowRewatch ? 'Log Full Show Rewatch?' : 'Mark Entire Show Watched?',
+        description: isShowRewatch
+            ? 'Log another watch for every aired episode of "${item.title}"?'
+            : 'Import "${item.title}" if needed and mark all aired episodes watched?',
+        confirmLabel: isShowRewatch ? 'Log Rewatch' : 'Mark All Watched',
       );
       if (!ok || !mounted) return;
     }
@@ -367,7 +370,7 @@ class _UniversalSearchSheetState extends State<_UniversalSearchSheet> {
           ? (await api.importShow(item.tmdbId)).id
           : (await api.importMovie(item.tmdbId)).id;
       if (item.mediaType == 'tv') {
-        await api.watchShow(localId);
+        await api.watchShow(localId, rewatch: isShowRewatch);
       } else {
         await api.watchMovie(localId);
       }
@@ -375,7 +378,7 @@ class _UniversalSearchSheetState extends State<_UniversalSearchSheet> {
         setState(() {
           _watchedKeys.add(k);
           _results = _results
-              .map((r) => _key(r) == k ? r.copyWith(localId: localId) : r)
+              .map((r) => _key(r) == k ? r.markWatchedLocally(localId!) : r)
               .toList();
         });
       }

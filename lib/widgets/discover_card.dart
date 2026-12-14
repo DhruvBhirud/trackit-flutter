@@ -35,11 +35,23 @@ class DiscoverCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.palette;
+    final isMovie = item.mediaType == 'movie';
     final inWatchlist = item.watchlistId != null;
     final todayIso = DateTime.now().toUtc().toIso8601String().substring(0, 10);
     final isFutureRelease =
         item.releaseDate != null && item.releaseDate!.compareTo(todayIso) > 0;
     final formattedRelease = AppConfig.formatReleaseDate(item.releaseDate);
+
+    final moviePlays = isMovie
+        ? (item.plays > 0 ? item.plays : ((watched || item.watched) ? 1 : 0))
+        : 0;
+    final progressPct = isMovie
+        ? (moviePlays > 0 ? 100.0 : 0.0)
+        : (watched ? 100.0 : item.progressPercent.clamp(0.0, 100.0));
+    final roundedPct = progressPct.round();
+    final isCompleted = watched || item.isCompleted;
+    final showStarted =
+        !isMovie && (isCompleted || item.episodesWatched > 0 || progressPct > 0);
 
     return GlassCard(
       borderRadius: 18,
@@ -115,6 +127,39 @@ class DiscoverCard extends StatelessWidget {
                         '${item.year}',
                         style: TextStyle(fontSize: 11, color: c.textSecondary),
                       ),
+                    if (isMovie && isCompleted)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: AppColors.emerald.withValues(alpha: c.isDark ? 0.18 : 0.12),
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                        child: Text(
+                          moviePlays > 1 ? 'Watched · ${moviePlays}x' : 'Watched',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: c.emeraldAccent,
+                          ),
+                        ),
+                      ),
+                    if (showStarted)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: (isCompleted ? AppColors.emerald : AppColors.indigo)
+                              .withValues(alpha: c.isDark ? 0.18 : 0.12),
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                        child: Text(
+                          isCompleted ? 'Completed · 100%' : 'Watching · $roundedPct%',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: isCompleted ? c.emeraldAccent : c.indigoAccent,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -140,6 +185,44 @@ class DiscoverCard extends StatelessWidget {
                     style: TextStyle(fontSize: 12, color: c.textSecondary, height: 1.35),
                   ),
                 ],
+                if (showStarted) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        item.airedEpisodes > 0
+                            ? '${isCompleted ? item.airedEpisodes : item.episodesWatched}/${item.airedEpisodes} eps'
+                            : (isCompleted
+                                ? 'All aired watched'
+                                : '${item.episodesWatched} eps watched'),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: c.textSecondary,
+                        ),
+                      ),
+                      Text(
+                        '$roundedPct%',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: isCompleted ? c.emeraldAccent : c.indigoAccent,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: LinearProgressIndicator(
+                      value: (progressPct / 100.0).clamp(0.04, 1.0),
+                      minHeight: 5,
+                      backgroundColor: c.surfaceMuted,
+                      color: isCompleted ? AppColors.emerald : AppColors.indigo,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 6,
@@ -161,25 +244,29 @@ class DiscoverCard extends StatelessWidget {
                       ElevatedButton.icon(
                         onPressed: marking ? null : onMarkShortcut,
                         icon: Icon(
-                          item.mediaType == 'movie' ? Icons.check : Icons.done_all,
+                          isCompleted
+                              ? Icons.replay
+                              : (isMovie ? Icons.check : Icons.done_all),
                           size: 13,
                         ),
                         label: Text(
                           marking
                               ? 'Saving...'
-                              : item.mediaType == 'movie'
-                                  ? (watched ? 'Watched' : 'Mark Watched')
-                                  : (watched ? 'All Watched' : 'Mark All'),
+                              : isCompleted
+                                  ? 'Rewatch'
+                                  : isMovie
+                                      ? 'Mark Watched'
+                                      : (showStarted ? 'Complete All' : 'Mark All'),
                           style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
                         ),
                         style: ElevatedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          backgroundColor: watched
+                          backgroundColor: isCompleted
                               ? AppColors.emerald.withValues(alpha: c.isDark ? 0.25 : 0.16)
                               : AppColors.emerald,
-                          foregroundColor: watched ? c.emeraldAccent : Colors.white,
+                          foregroundColor: isCompleted ? c.emeraldAccent : Colors.white,
                         ),
                       ),
                     if (onToggleWatchlist != null)

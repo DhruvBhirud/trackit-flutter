@@ -703,6 +703,12 @@ class SearchResult {
   final String posterPath;
   final int? localId;
   final int? watchlistId;
+  final bool watched;
+  final int plays;
+  final int episodesWatched;
+  final int airedEpisodes;
+  final double progressPercent;
+  final String? watchStatus;
 
   const SearchResult({
     required this.mediaType,
@@ -714,12 +720,42 @@ class SearchResult {
     required this.posterPath,
     this.localId,
     this.watchlistId,
+    this.watched = false,
+    this.plays = 0,
+    this.episodesWatched = 0,
+    this.airedEpisodes = 0,
+    this.progressPercent = 0.0,
+    this.watchStatus,
   });
+
+  bool get isCompleted =>
+      watched ||
+      (mediaType == 'movie'
+          ? plays > 0
+          : (watchStatus == 'completed' || progressPercent >= 100.0));
+
+  SearchResult markWatchedLocally(int resolvedLocalId) => copyWith(
+        localId: resolvedLocalId,
+        clearWatchlist: true,
+        watched: true,
+        plays: mediaType == 'movie' ? plays + 1 : plays,
+        episodesWatched: mediaType == 'tv'
+            ? (airedEpisodes > 0 ? airedEpisodes : (episodesWatched > 0 ? episodesWatched : 1))
+            : episodesWatched,
+        progressPercent: 100.0,
+        watchStatus: 'completed',
+      );
 
   SearchResult copyWith({
     int? localId,
     int? watchlistId,
     bool clearWatchlist = false,
+    bool? watched,
+    int? plays,
+    int? episodesWatched,
+    int? airedEpisodes,
+    double? progressPercent,
+    String? watchStatus,
   }) =>
       SearchResult(
         mediaType: mediaType,
@@ -731,6 +767,12 @@ class SearchResult {
         posterPath: posterPath,
         localId: localId ?? this.localId,
         watchlistId: clearWatchlist ? null : (watchlistId ?? this.watchlistId),
+        watched: watched ?? this.watched,
+        plays: plays ?? this.plays,
+        episodesWatched: episodesWatched ?? this.episodesWatched,
+        airedEpisodes: airedEpisodes ?? this.airedEpisodes,
+        progressPercent: progressPercent ?? this.progressPercent,
+        watchStatus: watchStatus ?? this.watchStatus,
       );
 
   factory SearchResult.fromJson(Map<String, dynamic> j) => SearchResult(
@@ -743,6 +785,12 @@ class SearchResult {
         posterPath: _asString(j['poster_path']),
         localId: _asInt(j['local_id']),
         watchlistId: _asInt(j['watchlist_id']),
+        watched: _asBool(j['watched']),
+        plays: _asInt(j['plays']) ?? 0,
+        episodesWatched: _asInt(j['episodes_watched']) ?? 0,
+        airedEpisodes: _asInt(j['aired_episodes']) ?? 0,
+        progressPercent: _asDouble(j['progress_percent']),
+        watchStatus: _asNullableString(j['watch_status']),
       );
 }
 

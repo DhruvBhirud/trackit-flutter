@@ -318,13 +318,16 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     final key = _itemKey(item);
     if (_markingKeys.has(key)) return;
     if (!_requireLogin()) return;
+    final isShowRewatch = item.mediaType == 'tv' && (_watchedKeys.contains(key) || item.isCompleted);
 
     if (item.mediaType == 'tv') {
       final ok = await showConfirmDialog(
         context,
-        title: 'Mark Entire Show Watched?',
-        description: 'Import "${item.title}" if needed and mark all aired episodes as watched?',
-        confirmLabel: 'Mark All Watched',
+        title: isShowRewatch ? 'Log Full Show Rewatch?' : 'Mark Entire Show Watched?',
+        description: isShowRewatch
+            ? 'Log another watch for every aired episode of "${item.title}"?'
+            : 'Import "${item.title}" if needed and mark all aired episodes as watched?',
+        confirmLabel: isShowRewatch ? 'Log Rewatch' : 'Mark All Watched',
       );
       if (!ok || !mounted) return;
     }
@@ -337,14 +340,19 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
           ? (await api.importShow(item.tmdbId)).id
           : (await api.importMovie(item.tmdbId)).id;
       if (item.mediaType == 'tv') {
-        await api.watchShow(localId);
+        await api.watchShow(localId, rewatch: isShowRewatch);
       } else {
         await api.watchMovie(localId);
       }
       if (mounted) {
+        final wasMovieWatched = item.mediaType == 'movie' && (_watchedKeys.contains(key) || item.isCompleted);
         _watchedKeys.add(key);
-        _patchResult(item.copyWith(localId: localId));
-        _showSnack('Marked "${item.title}" as watched');
+        _patchResult(item.markWatchedLocally(localId));
+        _showSnack(
+          (isShowRewatch || wasMovieWatched)
+              ? 'Logged rewatch for "${item.title}"'
+              : 'Marked "${item.title}" as watched',
+        );
       }
     } catch (e) {
       _showSnack(ApiException.readable(e), error: true);

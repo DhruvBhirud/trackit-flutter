@@ -662,11 +662,19 @@ class TrackItApiClient {
     return ShowProgress.fromJson(data);
   }
 
-  Future<void> watchShow(int showId, {DateTime? watchedAt}) async {
+  Future<void> watchShow(
+    int showId, {
+    DateTime? watchedAt,
+    bool rewatch = false,
+  }) async {
+    final Map<String, dynamic> payload = {
+      if (rewatch) 'rewatch': true,
+      if (watchedAt != null) 'watched_at': watchedAt.toUtc().toIso8601String(),
+    };
     await _request(
       'POST',
       '/tracking/shows/$showId/watch',
-      body: watchedAt != null ? {'watched_at': watchedAt.toUtc().toIso8601String()} : null,
+      body: payload.isNotEmpty ? payload : null,
     );
   }
 

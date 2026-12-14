@@ -355,12 +355,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Future<void> _markAllFromDiscover(SearchResult item) async {
     if (_markingTmdbIds.has(item.tmdbId)) return;
     if (!_requireLogin()) return;
+    final isShowRewatch = item.isCompleted;
 
     final confirmed = await showConfirmDialog(
       context,
-      title: 'Mark Entire Show Watched?',
-      description: 'Import "${item.title}" if needed and mark all aired episodes as watched?',
-      confirmLabel: 'Mark All Watched',
+      title: isShowRewatch ? 'Log Full Show Rewatch?' : 'Mark Entire Show Watched?',
+      description: isShowRewatch
+          ? 'Log another watch for every aired episode of "${item.title}"?'
+          : 'Import "${item.title}" if needed and mark all aired episodes as watched?',
+      confirmLabel: isShowRewatch ? 'Log Rewatch' : 'Mark All Watched',
     );
     if (!confirmed || !mounted) return;
 
@@ -372,18 +375,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
         final imported = await api.importShow(item.tmdbId);
         localId = imported.id;
       }
-      await api.watchShow(localId);
+      await api.watchShow(localId, rewatch: isShowRewatch);
       if (!mounted) return;
       setState(() {
         _discoverShows = _discoverShows
-            .map((d) => d.tmdbId == item.tmdbId ? d.copyWith(localId: localId) : d)
+            .map((d) => d.tmdbId == item.tmdbId ? d.markWatchedLocally(localId!) : d)
             .toList();
       });
       await Future.wait([
         _loadUpNext(forceRefresh: true),
         _loadMyShows(forceRefresh: true),
       ]);
-      _showSnack('Marked "${item.title}" as watched');
+      _showSnack(isShowRewatch ? 'Logged rewatch for "${item.title}"' : 'Marked "${item.title}" as watched');
     } catch (e) {
       _showSnack(ApiException.readable(e), error: true);
     } finally {
