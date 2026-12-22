@@ -1,53 +1,84 @@
-# TrackIT Flutter (Android & iOS)
+<div align="center">
 
-Full-featured TrackIT mobile app targeting **Android** and **iOS** with full parity with the TrackIT web app.
+# TrackIT Mobile (iOS & Android)
 
-## Features
-- **Auth & Sessions**: Persistent JWT login/register (whitespace-safe validation, clear readable error handling).
-- **My Shows**: Filter (`all` / `watching` / `completed` / `plan_to_watch`), search, next-episode quick watch, mark all aired, watchlist toggle, plus Browse Shows (`Trending`, `Popular`, `Upcoming`).
-- **Movies**: Watched movies list, search, play counter & rating, `+ Log Rewatch`, watchlist toggle, plus Browse Movies.
-- **Discover & Smart Search**: TMDB smart search (holiday movies, horror movies, Indian patriotic movies, upcoming releases, etc.), quick prompt chips, genre/country/theme/sort filters, dedicated **Upcoming Movies & Shows** section with release dates, and concurrent per-item loading indicators.
-- **Movie & Show Details**: Full TMDB Watch Providers (`Where to Watch` across streaming/free/ads/rent/buy & selectable regions), 1–10 Star Rating, Seasons & Specials tabs, paginated episode lists, Catch-up dialog (mark previous episodes in season / all prior seasons), per-episode & per-season rewatch/unwatch, and unwatch entire show.
-- **Community & Profiles**: Following Activity Feed, Discover People, Followers/Following/Requests, `Follow` / `Follow Back` / `Requested` / `Following` states, Accept/Decline follow requests, Remove Follower, Public/Private account toggle, and viewing others' Shows, Movies, and Watchlist.
-- **Stats & Settings**: Watch Stats (`movies_watched`, `episodes_watched`, total watch time), per-user **TMDB API Key** management & live validation (falls back to server default if expired/invalid), **Backup & Restore** (export JSON via system share sheet, import TV Time CSV/ZIP with live polling, restore JSON), **API Apps** (OAuth clients & Trakt credentials), and **Activate Device**.
-- **Configurable Backend URL**: Change the backend server URL at runtime inside **More → Backend Server URL** (no rebuild needed when pointing at a local LAN backend or production server).
+**Native cross-platform Flutter companion for TrackIT featuring an iOS Liquid Glass dock, full-screen swipe-back navigation, sober black & light themes, and complete feature parity with [TrackIT Web](https://github.com/DhruvBhirud/trackit-frontend).**
+
+<p>
+  <img src="https://img.shields.io/badge/Flutter-3.44+-02569B?style=for-the-badge&logo=flutter&logoColor=white" alt="Flutter" />
+  <img src="https://img.shields.io/badge/Dart-3.12+-0175C2?style=for-the-badge&logo=dart&logoColor=white" alt="Dart" />
+  <img src="https://img.shields.io/badge/iOS-IPA_%26_TestFlight-000000?style=for-the-badge&logo=apple&logoColor=white" alt="iOS" />
+  <img src="https://img.shields.io/badge/Android-APK_%26_AAB-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android" />
+  <img src="https://img.shields.io/badge/CI%2FCD-GitHub_Actions_%26_Codemagic-2088FF?style=for-the-badge&logo=githubactions&logoColor=white" alt="CI/CD" />
+</p>
+
+<img src="./docs/assets/hero.jpg" alt="TrackIT Mobile & Web Showcase" width="100%" />
+
+</div>
 
 ---
 
-## Local Development (Windows / Android)
+## Mobile UI Showcase
 
-1. Install dependencies:
+Designed with flat sober surfaces (`#000000` black / `#0f1115` charcoal in Dark mode, `#f3f4f6` / `#ffffff` in Light mode, or automatic Device Settings), shimmer loading skeletons, and a floating **Liquid Glass** tab bar (`liquid_glass_widgets`).
+
+<div align="center">
+  <img src="./docs/assets/mobile-showcase.png" alt="TrackIT Flutter iOS & Android Screens" width="100%" />
+</div>
+
+---
+
+## Key Features
+
+- **Liquid Glass Dock & Swipe-Back Gestures**: Floating refractive tab bar (`Shows`, `Movies`, `Discover`, `Watchlist`, `More`) with draggable jelly physics, haptic feedback, and Instagram-style full-screen swipe-back route transitions across both iOS and Android.
+- **Sober Dark, Light & Device Themes**: Switch seamlessly in **More → Theme** (`Dark`, `Light`, `Device Settings`), persisted locally via `SharedPreferences`.
+- **Up Next Queue & Drop/Hide Shows**: Dedicated **Up Next** horizontal deck sorted by Recent or Air Date with one-tap **Mark Next Episode** and **Drop / Hide** controls.
+- **Watch Progress & Rewatch Anywhere**: Discover & Search cards surface **Watched (`Nx`)**, **Watching (`XX%`)**, **Completed (`100%`)**, episode progress bars, and **Rewatch** shortcuts right in the results.
+- **Rich Title Details**: On-the-fly TMDB lookup, Seasons & Specials pagination, catch-up dialogs (*mark prior in season* / *mark prior seasons*), per-episode & per-season rewatches, cast & trailers, *More Like This*, *Where to Watch* across regions, and on-demand **Parent-Safe Suitability** checks.
+- **Personal Calendar, History, Lists & Stats**: Airing Calendar with `.ics` sync, chronological Watch History with date backdating, reorderable Custom Lists, and interactive **Year-in-Review** statistics.
+- **Community & Notifications**: Activity Feed, People Discovery, Follow / Follow-Back / Requests, Private Profiles, Release Alerts with granular notification opt-outs, and Streaming Subscriptions filtering.
+- **Power Settings & Backups**: Personal TMDB API Key management (with server fallback), TV Time CSV/ZIP import with live polling, native JSON export via system share sheet, API Apps / OAuth device activation, and **indefinite JWT session persistence** + runtime **Backend Server URL** configuration.
+
+---
+
+## Local Development
+
+1. **Install packages**
    ```powershell
    flutter pub get
    ```
-2. Run against your local backend (Android emulator uses `10.0.2.2:8000` by default; physical phone can use your PC LAN IP or update inside **More → Backend Server URL**):
+
+2. **Run on Android / Emulator / Desktop**
+   *(Defaults to production backend; override `--dart-define=API_BASE_URL` or edit anytime in **More → Backend Server URL**.)*
    ```powershell
    flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000
    ```
-3. Run static analysis & tests:
+
+3. **Analyze & Run Widget/Unit Tests**
    ```powershell
    flutter analyze
-   flutter test
+   flutter test -r expanded
    ```
 
 ---
 
-## Building iOS from Windows (Cloud macOS Compilation)
+## Cloud Builds & Releases (Android + iOS from Windows)
 
-Because Apple requires macOS + Xcode to compile iOS binaries, this repository ships ready-to-run cloud macOS build pipelines so you never need a local Mac:
+You don't need a local Mac to produce iOS `.ipa` or Android `.apk` / `.aab` artifacts:
 
-### Option 1: GitHub Actions (Included in `.github/workflows/build.yml`)
-1. Push this repo to GitHub (`https://github.com/DhruvBhirud/trackit-flutter`).
-2. *(Optional)* In **Settings → Secrets and variables → Actions → Variables**, add `API_BASE_URL` pointing to your deployed TrackIT backend.
-3. Pushes/PRs to `main`/`master` run:
-   - `Analyze & Test` (`flutter analyze` + `flutter test`)
-   - `Build Android (APK & AAB)` → uploads `app-release.apk` & `app-release.aab`
-4. To conserve macOS runner minutes (which count at 10× on private repos), `Build iOS (macOS Cloud Runner)` runs only when triggered manually via **Actions → Run workflow** (or automatically on `v*` version tags), producing **`TrackIT-unsigned.ipa`** as a downloadable artifact.
-5. Sideload `TrackIT-unsigned.ipa` onto an iPhone using AltStore / Sideloadly, or use **Codemagic** below for signed TestFlight / App Store releases.
+### 1. GitHub Actions (`.github/workflows/`)
+- **`build.yml` (`TrackIT Flutter CI`)**: Manual dispatch workflow (`analyze-and-test`, optional `build_android` → `app-release.apk` & `app-release.aab`, optional `build_ios` on `macos-latest` → `TrackIT-unsigned.ipa`).
+- **`release.yml` (`TrackIT Release`)**: Manual release pipeline with optional semantic version (defaults to `YYYY.MM.DD.HH.MM`), building APK, AAB, and unsigned IPA and attaching them directly to a GitHub Release.
+- Uses Node.js 24-ready GitHub Actions (`checkout@v5`, `setup-java@v5`, `cache@v5`, `upload-artifact@v6`, `download-artifact@v6`).
 
-### Option 2: Codemagic (Included in `codemagic.yaml` — Signed TestFlight & Unsigned IPA)
-1. Sign in at [codemagic.io](https://codemagic.io) with your GitHub account and select the `trackit-flutter` repository.
-2. Codemagic automatically detects `codemagic.yaml` with three workflows:
-   - **`ios-unsigned`** (`mac_mini_m2`): Builds `TrackIT-unsigned.ipa` without requiring an Apple Developer account.
-   - **`ios-appstore`** (`mac_mini_m2`): Connects to App Store Connect, signs `com.trackit.trackitFlutter` cleanly, and submits to **TestFlight** automatically.
-   - **`android-release`** (`linux_x2`): Builds release Android APK & AAB.
+### 2. Codemagic (`codemagic.yaml`)
+- **`ios-unsigned`** (`mac_mini_m2`): Unsigned release IPA (`TrackIT-unsigned.ipa`) for sideloading (AltStore / Sideloadly).
+- **`ios-appstore`** (`mac_mini_m2`): Signed App Store / **TestFlight** build & automatic submission.
+- **`android-release`** (`linux_x2`): Release Android APK & AAB.
+
+---
+
+<div align="center">
+  <sub>Ecosystem: <a href="https://github.com/DhruvBhirud/trackit-backend">Backend API</a> &bull; <a href="https://github.com/DhruvBhirud/trackit-frontend">Web &amp; PWA</a> &bull; <a href="https://github.com/DhruvBhirud/trackit-flutter">iOS &amp; Android App</a></sub><br/>
+  <sub>This product uses the TMDB API but is not endorsed or certified by TMDB.</sub>
+</div>
